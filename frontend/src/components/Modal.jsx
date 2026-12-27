@@ -47,7 +47,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative z-10 flex outline-none max-h-[92vh] w-full animate-scale-in flex-col overflow-hidden rounded-t-2xl bg-white shadow-modal sm:rounded-2xl ${size}`}
+        className={`relative z-10 flex outline-none max-h-[92vh] w-full animate-scale-in flex-col overflow-hidden rounded-t-2xl bg-raised shadow-modal sm:rounded-2xl ${size}`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-6">
           <div className="min-w-0">

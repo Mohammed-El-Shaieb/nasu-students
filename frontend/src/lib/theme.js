@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 
 const THEME_KEY = "nasu-theme"; // index.html reads it too, to avoid a flash of the wrong color
-const BROWSER_BAR = { light: "#173258", dark: "#15263f" };
+const BROWSER_BAR = { light: "#173258", dark: "#111a30" };
 const SWEEP_MS = 750;
 
 export function currentTheme() {

@@ -131,7 +131,7 @@ export default function AdminSettingsPage() {
             <div className="skeleton h-24" />
           </div>
         ) : settings ? (
-          <div className="border-t-2 border-brand-600">
+          <div className="border-t-2 border-rule">
             <AccessRow
               titleId="setting-login-label"
               title="Students can sign in"

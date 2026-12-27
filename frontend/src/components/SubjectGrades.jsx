@@ -35,7 +35,7 @@ export default function SubjectGrades({ subject, order }) {
   const { activities } = subject;
   const published = activities.filter((activity) => activity.grade !== null).length;
   return (
-    <section className="flex flex-col gap-x-10 gap-y-4 border-t-2 border-brand-600 py-8 md:flex-row">
+    <section className="flex flex-col gap-x-10 gap-y-4 border-t-2 border-rule py-8 md:flex-row">
       <div className="md:w-[30%] md:shrink-0">
         <h2 className="wrap-anywhere text-[22px] font-semibold leading-snug">
           {subject.subject_name}

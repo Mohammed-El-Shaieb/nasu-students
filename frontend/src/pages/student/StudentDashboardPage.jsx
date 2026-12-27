@@ -142,7 +142,7 @@ export default function StudentDashboardPage() {
               ))
             )}
             {group.retaken.length > 0 ? (
-              <p className="border-t-2 border-brand-600 pt-5 text-slate-500">
+              <p className="border-t-2 border-rule pt-5 text-slate-500">
                 You&apos;re retaking {group.retaken.map((s) => s.subject_name).join(" and ")}, so
                 its grades are under {levelName(user.level)}.
               </p>

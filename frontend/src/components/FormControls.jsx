@@ -15,9 +15,9 @@ const ALERT_TONES = {
     iconClass: "text-danger",
   },
   warning: {
-    wrap: "bg-marker text-navy-900",
+    wrap: "bg-marker text-marker-ink",
     icon: TriangleAlert,
-    iconClass: "text-navy-900",
+    iconClass: "text-marker-ink",
   },
   info: {
     wrap: "bg-brand-50 text-brand-600",

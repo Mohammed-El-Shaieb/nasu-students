@@ -44,7 +44,7 @@ function AdminNav() {
         <span
           aria-hidden="true"
           style={{ width: marker.width, transform: `translateX(${marker.left}px)` }}
-          className="absolute inset-y-0 left-0 rounded-full bg-on-chrome transition-[transform,width] duration-300 ease-glide"
+          className="absolute inset-y-0 left-0 rounded-full bg-chrome-pill transition-[transform,width] duration-300 ease-glide"
         />
       ) : null}
       {navItems.map(({ to, label }) => (

@@ -3,7 +3,7 @@ const TONES = {
   brand: "bg-brand-50 text-brand-600",
   slate: "bg-slate-50 text-navy-900",
   red: "bg-alert text-alert-ink",
-  amber: "bg-marker text-navy-900",
+  amber: "bg-marker text-marker-ink",
 };
 
 export function SummaryTile({ label, value, tone = "slate" }) {

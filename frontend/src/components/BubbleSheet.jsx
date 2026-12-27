@@ -7,13 +7,13 @@ export default function BubbleSheet({ value }) {
   return (
     <div aria-hidden="true" className="flex w-full max-w-[540px] flex-col gap-3">
       <span className="font-medium text-brand-600">Student ID</span>
-      <div className="grid grid-cols-10 border-2 border-brand-600 bg-white">
+      <div className="grid grid-cols-10 border-2 border-rule bg-white">
         {Array.from({ length: COLUMNS }, (_, column) => (
           <div
             key={column}
             className="flex min-w-0 flex-col items-center gap-2 border-brand-300 border-r pb-3.5 last:border-r-transparent"
           >
-            <span className="flex h-[52px] w-full items-center justify-center border-b-2 border-brand-600 text-2xl font-semibold">
+            <span className="flex h-[52px] w-full items-center justify-center border-b-2 border-rule text-2xl font-semibold">
               <span key={value[column] || ""} className="animate-mark">
                 {value[column] || ""}
               </span>

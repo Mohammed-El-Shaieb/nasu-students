@@ -48,7 +48,13 @@
   /* The administrator's header, which stays dark in both themes. */
   --color-chrome: #173258;
   --color-on-chrome: #ffffff;
+  --color-chrome-pill: #ffffff;
   --color-chrome-ink: #0e1d33;
+
+  /* Dialogs and notifications, the heavy lines above sections, and text on the marker color. */
+  --color-raised: #ffffff;
+  --color-rule: #173258;
+  --color-marker-ink: #0e1d33;
 
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
   --shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 18px 36px -16px rgba(23, 48, 100, 0.28);
@@ -126,37 +132,59 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --color-white: #0e1828;
+    /* Surfaces, from the page up. Each step is lighter, because shadows don't show here. */
+    --color-white: #0b1020;
+    --color-slate-50: #10182b;
+    --color-raised: #141d33;
+    --color-brand-50: #18233d;
+    --color-slate-100: #1d2945;
+    --color-brand-100: #22304f;
+    --color-brand-200: #2c3d63;
 
-    --color-navy-900: #e9eff8;
-    --color-navy-950: #02060d;
+    /* Lines. brand-400 outlines fields, so it keeps 3:1. */
+    --color-slate-200: #222e4a;
+    --color-slate-300: #3b4c73;
+    --color-brand-300: #3b4c73;
+    --color-brand-400: #6078aa;
+    --color-rule: #3b4c73;
 
-    --color-brand-50: #18273d;
-    --color-brand-100: #22354f;
-    --color-brand-200: #2f4664;
-    --color-brand-300: #456080;
-    --color-brand-400: #6985a8;
-    --color-brand-500: #8eacd2;
-    --color-brand-600: #a9c7ee;
-    --color-brand-700: #c6dbf6;
+    /* Text */
+    --color-navy-900: #eef2fb;
+    --color-slate-700: #d3dbec;
+    --color-slate-600: #bcc7de;
+    --color-slate-500: #a0adc8;
+    --color-slate-400: #8492b0;
 
-    --color-slate-50: #132033;
-    --color-slate-100: #1c2c43;
-    --color-slate-200: #2a3c56;
-    --color-slate-300: #456080;
-    --color-slate-400: #8496ae;
-    --color-slate-500: #a3b3c8;
-    --color-slate-600: #b9c6d8;
-    --color-slate-700: #d0dae8;
+    /* Accent */
+    --color-brand-500: #5f97f5;
+    --color-brand-600: #82b1ff;
+    --color-brand-700: #a9caff;
 
-    --color-marker: #4b3a10;
-    --color-alert: #47201a;
-    --color-alert-ink: #ffc9bb;
-    --color-danger: #f79a84;
+    /* Status: a deep tint behind, the bright color in the text. */
+    --color-marker: #33280f;
+    --color-marker-ink: #ffd27a;
+    --color-alert: #3a1a22;
+    --color-alert-ink: #ffb9b3;
+    --color-danger: #ff8d84;
 
-    --color-chrome: #15263f;
+    --color-navy-950: #03050c;
+    --color-chrome: #111a30;
+    --color-chrome-pill: #2c3d63;
+    --color-chrome-ink: #ffffff;
 
-    --shadow-modal: 0 0 0 1px #2a3c56, 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+    --shadow-modal: 0 0 0 1px #2c3d63, 0 24px 60px -12px rgba(0, 0, 0, 0.8);
+  }
+
+  /* Browsers fill empty boxes with a neutral grey that looks foreign on navy. */
+  :root[data-theme="dark"] :is([type="checkbox"], [type="radio"]):not(:checked, :indeterminate) {
+    appearance: none;
+    border: 2px solid var(--color-brand-400);
+    border-radius: 4px;
+    background-color: var(--color-white);
+  }
+
+  :root[data-theme="dark"] [type="radio"]:not(:checked) {
+    border-radius: 50%;
   }
 }
 
@@ -279,7 +307,7 @@
   }
 
   .chip-attention {
-    @apply bg-marker text-navy-900;
+    @apply bg-marker text-marker-ink;
   }
 
   .chip-problem {
@@ -299,7 +327,7 @@
   }
 
   .data-table thead th {
-    @apply border-b-2 border-brand-600 px-4 py-3 text-[15px] font-medium text-slate-500;
+    @apply border-b-2 border-rule px-4 py-3 text-[15px] font-medium text-slate-500;
   }
 
   .data-table tbody :is(th, td) {
