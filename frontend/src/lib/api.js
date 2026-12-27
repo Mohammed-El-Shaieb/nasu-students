@@ -75,3 +75,27 @@ export async function api(path, options = {}) {
 
   return data;
 }
+
+/** Fetches a file from the API and saves it under the name the server gives it. */
+export async function downloadFile(path) {
+  let response;
+  try {
+    response = await fetch(`/api${path}`, { credentials: "same-origin" });
+  } catch {
+    throw new ApiError("Unable to reach the server. Check your connection and try again.", 0);
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      window.dispatchEvent(new CustomEvent("classgrades:unauthorized"));
+    }
+    throw new ApiError("The file could not be downloaded. Please try again.", response.status);
+  }
+  const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "")?.[1];
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name || "download";
+  link.click();
+  // Some browsers start the download only after this handler returns.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

@@ -27,7 +27,6 @@ class Settings(BaseSettings):
     session_idle_minutes: int = 30
     session_absolute_hours: int = 12
     max_upload_mb: int = 5
-    registration_code_days: int = Field(default=14, ge=1, le=365)
 
     # Optional bootstrap admin. Used only when no admin account exists yet.
     admin_username: str | None = None

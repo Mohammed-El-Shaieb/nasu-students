@@ -12,10 +12,6 @@ const REQUIREMENTS = [
     text: "It has to be on your administrator's class list. The name on that list is the name you will see here.",
   },
   {
-    title: "A registration code",
-    text: "Ask your administrator for it. It works once, and only for you.",
-  },
-  {
     title: "A password",
     text: "Pick one you don't use anywhere else. You don't need an email address.",
   },
@@ -42,7 +38,6 @@ export default function RegisterPage() {
   const registrationDisabled = portal.loaded && !portal.student_registration_enabled;
 
   const [studentId, setStudentId] = useState("");
-  const [registrationCode, setRegistrationCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
@@ -65,7 +60,6 @@ export default function RegisterPage() {
     if (registrationDisabled || submitting) return;
     const nextErrors = {};
     if (!studentId.trim()) nextErrors.studentId = "Student ID is required.";
-    if (!registrationCode.trim()) nextErrors.registrationCode = "Registration code is required.";
     if (!password) nextErrors.password = "Password is required.";
     else if (password.length < 8) nextErrors.password = "Password must be at least 8 characters.";
     if (!confirmPassword) nextErrors.confirmPassword = "Please confirm your password.";
@@ -76,7 +70,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     setServerError("");
     try {
-      await registerStudent(studentId.trim(), registrationCode.trim(), password, confirmPassword);
+      await registerStudent(studentId.trim(), password, confirmPassword);
       navigate("/dashboard", { replace: true });
     } catch (error) {
       setServerError(errorMessage(error));
@@ -133,43 +127,6 @@ export default function RegisterPage() {
                 {errors.studentId}
               </p>
             ) : null}
-          </div>
-
-          <div>
-            <label htmlFor="register-code" className="field-label">
-              Registration code
-            </label>
-            <input
-              id="register-code"
-              name="registration_code"
-              type="text"
-              value={registrationCode}
-              onChange={(event) => {
-                setRegistrationCode(event.target.value);
-                clearError("registrationCode");
-              }}
-              className={`field-input font-mono uppercase placeholder:normal-case ${errors.registrationCode ? "field-input-error" : ""}`}
-              placeholder="e.g. ABCD-2345-EFGH"
-              autoComplete="one-time-code"
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              maxLength={50}
-              disabled={formDisabled}
-              aria-invalid={errors.registrationCode ? "true" : undefined}
-              aria-describedby={
-                errors.registrationCode ? "register-code-error" : "register-code-hint"
-              }
-            />
-            {errors.registrationCode ? (
-              <p id="register-code-error" className="field-error">
-                {errors.registrationCode}
-              </p>
-            ) : (
-              <p id="register-code-hint" className="field-hint">
-                12 letters and numbers. Capitals and dashes don&apos;t matter.
-              </p>
-            )}
           </div>
 
           <PasswordField

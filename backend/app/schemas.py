@@ -13,7 +13,6 @@ from app.validators import (
 
 class RegisterIn(BaseModel):
     student_id: str
-    registration_code: str
     password: str
     confirm_password: str
 
@@ -21,16 +20,6 @@ class RegisterIn(BaseModel):
     @classmethod
     def check_student_id(cls, value: str) -> str:
         return validate_student_id(value)
-
-    @field_validator("registration_code")
-    @classmethod
-    def check_registration_code(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("Registration code is required.")
-        if len(text) > 50:
-            raise ValueError("Registration code must be 50 characters or fewer.")
-        return text
 
     @field_validator("password")
     @classmethod
@@ -64,6 +53,28 @@ class StudentLoginIn(BaseModel):
         return value
 
 
+class LoginIn(BaseModel):
+    """The shared sign-in form: a Student ID, or an administrator's username."""
+
+    identifier: str
+    password: str
+
+    @field_validator("identifier")
+    @classmethod
+    def check_identifier(cls, value: str) -> str:
+        text = str(value or "").strip()
+        if not text:
+            raise ValueError("Student ID is required.")
+        return text
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value: str) -> str:
+        if not value:
+            raise ValueError("Password is required.")
+        return value
+
+
 class AdminLoginIn(BaseModel):
     username: str
     password: str
@@ -82,10 +93,6 @@ class AdminLoginIn(BaseModel):
         if not value:
             raise ValueError("Password is required.")
         return value
-
-
-class RegistrationCodesIn(BaseModel):
-    replace_active: bool = False
 
 
 class PortalSettingsIn(BaseModel):

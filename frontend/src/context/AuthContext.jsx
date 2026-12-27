@@ -67,11 +67,11 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("classgrades:unauthorized", onUnauthorized);
   }, [clearSession]);
 
-  const loginStudent = useCallback(
-    async (studentId, password) => {
-      const data = await api("/auth/student/login", {
+  const login = useCallback(
+    async (identifier, password) => {
+      const data = await api("/auth/login", {
         method: "POST",
-        body: { student_id: studentId, password },
+        body: { identifier, password },
       });
       return establishSession(data);
     },
@@ -79,26 +79,14 @@ export function AuthProvider({ children }) {
   );
 
   const registerStudent = useCallback(
-    async (studentId, registrationCode, password, confirmPassword) => {
+    async (studentId, password, confirmPassword) => {
       const data = await api("/auth/register", {
         method: "POST",
         body: {
           student_id: studentId,
-          registration_code: registrationCode,
           password,
           confirm_password: confirmPassword,
         },
-      });
-      return establishSession(data);
-    },
-    [establishSession]
-  );
-
-  const loginAdmin = useCallback(
-    async (username, password) => {
-      const data = await api("/auth/admin/login", {
-        method: "POST",
-        body: { username, password },
       });
       return establishSession(data);
     },
@@ -124,9 +112,8 @@ export function AuthProvider({ children }) {
       connectionError,
       sessionExpired,
       checkSession,
-      loginStudent,
+      login,
       registerStudent,
-      loginAdmin,
       logout,
     }),
     [
@@ -135,9 +122,8 @@ export function AuthProvider({ children }) {
       connectionError,
       sessionExpired,
       checkSession,
-      loginStudent,
+      login,
       registerStudent,
-      loginAdmin,
       logout,
     ]
   );

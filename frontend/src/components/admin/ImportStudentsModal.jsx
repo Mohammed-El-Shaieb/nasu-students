@@ -133,7 +133,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
             accept=".xlsx,.xls,.csv"
             onFile={handleFile}
             busy={busy}
-            helperText="Excel (.xlsx, .xls) or CSV · up to 5 MB"
+            helperText="Excel (.xlsx, .xls) or CSV, up to 4 MB"
           />
 
           {error ? (
@@ -256,7 +256,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
             {result.imported > 0
-              ? "Next, use Registration codes on the Students page to create the codes they need to register."
+              ? "They can now create their accounts with their Student ID."
               : "Every valid Student ID in this file was already on the authorized list."}
           </p>
 

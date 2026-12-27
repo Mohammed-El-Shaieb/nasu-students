@@ -36,7 +36,6 @@ def test_registration_validation_and_single_registration(admin, client):
         "/api/auth/register",
         json={
             "student_id": "20250123",
-            "registration_code": "AAAA-AAAA-AAAA",
             "password": "Password123",
             "confirm_password": "Password124",
         },

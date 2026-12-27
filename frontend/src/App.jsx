@@ -19,16 +19,11 @@ import AdminLayout from "./layouts/AdminLayout.jsx";
 import StudentLoginPage from "./pages/student/StudentLoginPage.jsx";
 import RegisterPage from "./pages/student/RegisterPage.jsx";
 import StudentDashboardPage from "./pages/student/StudentDashboardPage.jsx";
-import AdminLoginPage from "./pages/admin/AdminLoginPage.jsx";
 import AdminStudentsPage from "./pages/admin/AdminStudentsPage.jsx";
 import AdminGradesPage from "./pages/admin/AdminGradesPage.jsx";
 import AdminUploadGradesPage from "./pages/admin/AdminUploadGradesPage.jsx";
 import AdminSettingsPage from "./pages/admin/AdminSettingsPage.jsx";
-
-function homeFor(user) {
-  if (!user) return "/login";
-  return user.role === "admin" ? "/admin/students" : "/dashboard";
-}
+import { homeFor } from "./lib/homeFor.js";
 
 function RequireConnection() {
   const { connectionError } = useAuth();
@@ -39,7 +34,7 @@ function RequireRole({ role }) {
   const { user, loading } = useAuth();
   if (loading) return <FullPageLoader />;
   if (!user) {
-    return <Navigate to={role === "admin" ? "/admin/login" : "/login"} replace />;
+    return <Navigate to="/login" replace />;
   }
   if (user.role !== role) {
     return <Navigate to={homeFor(user)} replace />;
@@ -92,7 +87,7 @@ export default function App() {
               <Route path="/" element={<RootRedirect />} />
               <Route path="/login" element={<StudentLoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
               <Route element={<RequireRole role="student" />}>
                 <Route element={<StudentLayout />}>

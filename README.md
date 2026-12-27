@@ -10,16 +10,15 @@ PostgreSQL** on the backend.
 
 - **Source code:** https://github.com/Mohammed-El-Shaieb/nasu-students
 - **Live site (Railway):** https://nasu-students-production.up.railway.app
-  (admin sign-in: `/admin/login`; student sign-in: `/login`)
+  (everyone signs in at `/login`)
 
 ---
 
 ## Features
 
 ### Students
-- Self-registration with **Student ID + Registration code + Password** (no email).
+- Self-registration with **Student ID + Password** (no email).
   - Only Student IDs already authorized by the administrator can register.
-  - The one-time registration code comes from the administrator and proves the ID is theirs.
   - Each Student ID can register once; passwords must be at least 8 characters.
 - Sign in / sign out with clear validation messages.
 - One page with every subject and all of the student's own grades:
@@ -28,14 +27,12 @@ PostgreSQL** on the backend.
 - Students can never see other students' data and receive `403` from any admin endpoint.
 
 ### Administrator
-- Separate sign-in at `/admin/login`; there is no public admin registration.
+- Signs in on the same page as students, with the admin username in the Student ID field. There is
+  no public admin registration.
+- **Export**: every student's name, ID, and grades as CSV or JSON, from the Students page.
 - **Students Management** (only section 1):
   - View, search (name or Student ID), add, edit (name and Student ID), and delete students.
   - Registration status (Registered / Not Registered) for every student.
-  - **Registration codes**: create a one-time code for one student or for every
-    unregistered student at once, with a CSV download to hand out. Codes are shown once, expire after
-    14 days (configurable), and are replaced by creating a new one. A student without a code cannot
-    register; accounts that already exist are unaffected.
   - Manual add, plus Excel/CSV import with row-by-row preview, validation, and reasons for
     invalid rows. Existing students are **never silently overwritten** — they are skipped.
   - **Uploading the class roster (IDs + names):** use *Import list* on the Students page to
@@ -65,8 +62,9 @@ PostgreSQL** on the backend.
 
 ### Security
 - Passwords hashed with **Argon2id**.
-- **Registration codes**: about 59 random bits, stored only as a SHA-256 hash, cleared on use. After 10
-  wrong codes for a student, their registration pauses for 15 minutes. A new code lifts the pause.
+- **Registration** asks only for a Student ID on the class list and a new password, so whoever
+  registers an ID first gets that account. If the wrong person did, *Set password* on the Students
+  page takes it back: it signs them out and gives the account a new password.
 - **Server-side sessions** stored in PostgreSQL (only a SHA-256 hash of the session token is
   stored; the raw token lives only in the cookie).
 - Cookie: `HttpOnly`, `SameSite=Lax`, `Secure` configurable via `COOKIE_SECURE` (must be `true`
@@ -123,7 +121,7 @@ classgrades/
 │   │   ├── layouts/             # StudentLayout, AdminLayout
 │   │   ├── components/          # Modal, dropzone, import preview, forms, etc.
 │   │   ├── pages/student/       # Login, Register, Dashboard (all grades)
-│   │   ├── pages/admin/         # Admin login, Students, Grades, Upload grades, Settings
+│   │   ├── pages/admin/         # Students, Grades, Upload grades, Settings
 │   │   ├── lib/                 # fetch wrapper, formatters
 │   │   └── index.css            # Tailwind v4 theme tokens (navy)
 │   ├── package.json
@@ -144,7 +142,7 @@ Interactive API docs are available at `/api/docs` (disabled when `ENVIRONMENT=pr
 
 | Table | Purpose |
 | --- | --- |
-| `students` | Authorized students: `id` (surrogate PK), `student_id` (unique, editable, cascades), `full_name`, `created_at`, registration code hash, expiry, and failure count |
+| `students` | Authorized students: `id` (surrogate PK), `student_id` (unique, editable, cascades), `full_name`, `created_at` |
 | `users` | Login accounts: role `student` or `admin`; Argon2 password hash; student accounts link to `students.id` |
 | `user_sessions` | Server-side sessions: SHA-256 token hash, CSRF token, expiry timestamps; cascades with user |
 | `subjects` | Subject name (case-insensitive unique) |
@@ -169,10 +167,10 @@ Then open http://localhost:8000.
 
 | Who | Sign in with | Password |
 | --- | --- | --- |
-| Administrator (`/admin/login`) | `admin` | `demo-admin` |
+| Administrator | `admin` | `demo-admin` |
 | Registered students | `20250123`, `20250124`, `20250126`, `20250128`, `20250129` | `demo-student` |
 
-`20250125` has not registered yet; the code for creating that account is printed on the first start.
+`20250125` is on the list but has not registered yet, so you can use it to try creating an account.
 Without Docker, follow the steps below, then run `python -m app.cli seed-demo` from `backend` on the
 empty database (skip creating an admin first). These passwords are public, so the command refuses
 to run in production or on a database that already has data.
@@ -237,7 +235,7 @@ cd backend
 
 - API docs: http://127.0.0.1:8000/api/docs
 - Health check: http://127.0.0.1:8000/api/health
-- Admin portal: http://127.0.0.1:8000/admin/login (after building the frontend, below)
+- Sign-in page for students and the administrator: http://127.0.0.1:8000/login (after building the frontend, below)
 
 To reset the admin password later:
 
@@ -368,7 +366,7 @@ app's own port publicly then, because direct callers could forge that header.
 4. After the first deploy, Render runs migrations automatically on boot and the admin account is
    seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` because no admin exists yet. You can then remove
    `ADMIN_PASSWORD` from the service — the admin remains in the database.
-5. Sign in at `https://<your-service>.onrender.com/admin/login`.
+5. Sign in at `https://<your-service>.onrender.com/login`.
 
 Render supplies `DATABASE_URL` as `postgresql://…`; the app automatically converts it to the
 psycopg 3 driver URL.
@@ -429,7 +427,6 @@ Migrations run when the function starts. For a new, empty database also set `ADM
 | `SESSION_IDLE_MINUTES` | `30` | Sliding idle timeout for sessions. |
 | `SESSION_ABSOLUTE_HOURS` | `12` | Hard cap on session lifetime regardless of activity. |
 | `MAX_UPLOAD_MB` | `5` | Maximum upload size for Excel/CSV files. |
-| `REGISTRATION_CODE_DAYS` | `14` | Days until a new registration code expires (1 to 365). |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | unset | Optional first-boot admin bootstrap, only used when no admin exists. Unset after the admin is created. |
 | `CLIENT_IP_HEADER` | `X-Real-IP` on Railway, otherwise unset | Header holding the client's address, used by sign-in throttling. Behind any other proxy, set it to a header the proxy **overwrites**; if unset, everyone behind the proxy shares one allowance per account. |
 | `FRONTEND_DIST` | `../frontend/dist` | Optional override for the built frontend directory. |
@@ -449,18 +446,18 @@ responses). Errors are returned as `{"detail": "message"}`.
 
 | Method & path | Role | Description |
 | --- | --- | --- |
-| `POST /api/auth/register` | public | Register with `student_id`, `registration_code`, `password`, `confirm_password` (must be pre-authorized); starts a session |
+| `POST /api/auth/register` | public | Register with `student_id`, `password`, `confirm_password` (must be pre-authorized); starts a session |
+| `POST /api/auth/login` | public | Sign-in used by the site: `identifier` (Student ID or admin username), `password` |
 | `POST /api/auth/student/login` | public | Student login with `student_id`, `password` |
 | `POST /api/auth/admin/login` | public | Admin login with `username`, `password` |
 | `GET /api/auth/me` | any | Current user + CSRF token, or `401` |
 | `GET /api/auth/portal-status` | public | Whether student login / registration are currently open |
 | `POST /api/auth/logout` | any | End session |
+| `GET /api/admin/export?format=csv\|json` | admin | Every student with their grades, as a download |
 | `GET/PUT /api/admin/settings` | admin | Read or change student login / registration switches (`PUT` revokes student sessions when login is turned off) |
 | `GET /api/student/grades` | student | Every subject with its activities and the student's own grades |
 | `GET /api/student/subjects` | student | Subject cards: `id`, `subject_name`, `activity_count` |
 | `GET /api/student/subjects/{id}` | student | Subject + activities (`activity_name`, `max_grade`, own `grade` or `null`) |
-| `POST /api/admin/students/{id}/registration-code` | admin | Create or replace one unregistered student's code |
-| `POST /api/admin/students/registration-codes` | admin | Create codes for unregistered students without a working one (`replace_active` replaces all) |
 | `GET/POST /api/admin/students` | admin | List/search (`?search=`) or add student |
 | `PUT/DELETE /api/admin/students/{id}` | admin | Edit name/Student ID or delete student |
 | `PUT /api/admin/students/{id}/password` | admin | Set a student's password (creates the account if needed, revokes their sessions) |

@@ -35,7 +35,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
         toast.success("Student updated.");
       } else {
         await api("/admin/students", { method: "POST", body: payload });
-        toast.success("Student added. Create a registration code so they can sign up.");
+        toast.success("Student added. They can now create their account.");
       }
       onSaved();
       onClose();
@@ -54,7 +54,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
       description={
         isEdit
           ? "Update the student's full name or Student ID."
-          : "Add a student to the authorized list. They also need a registration code to create an account."
+          : "Add a student to the authorized list. They can then create an account with their Student ID."
       }
       footer={
         <>

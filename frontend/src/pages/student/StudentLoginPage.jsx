@@ -5,10 +5,11 @@ import BubbleSheet from "../../components/BubbleSheet.jsx";
 import { Alert, PasswordField, Spinner } from "../../components/FormControls.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { errorMessage } from "../../lib/format.js";
+import { homeFor } from "../../lib/homeFor.js";
 import { usePortalStatus } from "../../lib/usePortalStatus.js";
 
 export default function StudentLoginPage() {
-  const { user, sessionExpired, loginStudent } = useAuth();
+  const { user, sessionExpired, login } = useAuth();
   const navigate = useNavigate();
   const portal = usePortalStatus();
   const loginDisabled = portal.loaded && !portal.student_login_enabled;
@@ -21,7 +22,7 @@ export default function StudentLoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) {
-    return <Navigate to={user.role === "admin" ? "/admin/students" : "/dashboard"} replace />;
+    return <Navigate to={homeFor(user)} replace />;
   }
 
   const clearError = (field) => {
@@ -31,7 +32,7 @@ export default function StudentLoginPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (loginDisabled || submitting) return;
+    if (submitting) return;
     const nextErrors = {};
     if (!studentId.trim()) nextErrors.studentId = "Student ID is required.";
     if (!password) nextErrors.password = "Password is required.";
@@ -41,8 +42,8 @@ export default function StudentLoginPage() {
     setSubmitting(true);
     setServerError("");
     try {
-      await loginStudent(studentId.trim(), password);
-      navigate("/dashboard", { replace: true });
+      const profile = await login(studentId.trim(), password);
+      navigate(homeFor(profile), { replace: true });
     } catch (error) {
       setServerError(errorMessage(error));
       setSubmitting(false);
@@ -57,19 +58,20 @@ export default function StudentLoginPage() {
           Sign in with the Student ID your class administrator has on the list.
         </p>
 
-        {loginDisabled ? (
+        {/* The form stays usable, because administrators sign in here too. */}
+        {loginDisabled && !serverError ? (
           <Alert className="mt-6" tone="warning">
             Student sign-in is currently disabled by the administrator. Please try again later.
           </Alert>
         ) : null}
 
-        {!loginDisabled && sessionExpired && !serverError ? (
+        {sessionExpired && !serverError ? (
           <Alert className="mt-6" tone="warning">
             Your session has expired. Please sign in again.
           </Alert>
         ) : null}
 
-        {!loginDisabled && serverError ? (
+        {serverError ? (
           <Alert className="mt-6" tone="error">
             {serverError}
           </Alert>
@@ -97,7 +99,7 @@ export default function StudentLoginPage() {
               spellCheck={false}
               maxLength={50}
               autoFocus
-              disabled={submitting || loginDisabled}
+              disabled={submitting}
               aria-invalid={errors.studentId ? "true" : undefined}
               aria-describedby={errors.studentId ? "student-id-error" : undefined}
             />
@@ -118,14 +120,10 @@ export default function StudentLoginPage() {
             }}
             error={errors.password}
             autoComplete="current-password"
-            disabled={submitting || loginDisabled}
+            disabled={submitting}
           />
 
-          <button
-            type="submit"
-            className="btn btn-primary w-full"
-            disabled={submitting || loginDisabled}
-          >
+          <button type="submit" className="btn btn-primary w-full" disabled={submitting}>
             {submitting ? (
               <>
                 <Spinner size={16} />
@@ -147,9 +145,6 @@ export default function StudentLoginPage() {
               First time here? Create your account
             </Link>
           )}
-          <Link to="/admin/login" className="text-link">
-            Administrator sign in
-          </Link>
         </div>
       </div>
     </AuthShell>

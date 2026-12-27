@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import Activity, Grade, Student, Subject, User
 from app.security import hash_password
-from app.services.registration_codes import issue_code
 
 # "db" is the database container in docker-compose.demo.yml.
 LOCAL_HOSTS = {None, "", "localhost", "127.0.0.1", "::1", "db"}
@@ -26,12 +25,12 @@ STUDENT_PASSWORD = "demo-student"
 STUDENTS = [
     ("20250123", "Mohamed Mostafa Ahmed", "registered"),
     ("20250124", "Sara Ali Hassan", "registered"),
-    ("20250125", "Abdelrahman Mahmoud Abdelaziz Ibrahim", "code"),
+    ("20250125", "Abdelrahman Mahmoud Abdelaziz Ibrahim", "not registered"),
     ("20250126", "Omar Khaled", "registered"),
-    ("20250127", "Nour El-Din Khaled", "no code"),
+    ("20250127", "Nour El-Din Khaled", "not registered"),
     ("20250128", "Mariam Youssef", "registered"),
     ("20250129", "Youssef Tarek", "registered"),
-    ("00125", "Nour Hassan", "expired code"),
+    ("00125", "Nour Hassan", "not registered"),
 ]
 
 # Subject -> (activity, maximum, grades in the order of STUDENTS; None is not published)
@@ -77,7 +76,6 @@ def seed_demo(db: Session) -> str:
         student = Student(student_id=student_id, full_name=name)
         db.add(student)
         db.flush()
-        note = state
         if state == "registered":
             db.add(
                 User(
@@ -86,13 +84,7 @@ def seed_demo(db: Session) -> str:
                     role="student",
                 )
             )
-        elif state != "no code":
-            code = issue_code(student)
-            if state == "code":
-                note = f"not registered, code {code}"
-            else:
-                student.registration_code_expires_at = now - timedelta(days=1)
-        lines.append(f"{student_id:<10} {name:<40} {note}")
+        lines.append(f"{student_id:<10} {name:<40} {state}")
 
     # Lists are ordered by creation time, so give each item its own.
     created_at = now

@@ -10,11 +10,11 @@ from app.config import settings
 from app.database import get_db
 from app.deps import get_session_ctx
 from app.models import Student, User, UserSession
-from app.schemas import AdminLoginIn, RegisterIn, StudentLoginIn
+from app.schemas import AdminLoginIn, LoginIn, RegisterIn, StudentLoginIn
 from app.security import hash_password, hash_token, verify_dummy_password, verify_password
+from app.services.admins import admin_username_exists
 from app.services.login_throttle import clear_attempts, register_attempt
 from app.services.portal import get_portal_settings
-from app.services.registration_codes import check_code, clear_code, invalid_code_error
 from app.services.sessions import end_session, start_session
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -26,6 +26,13 @@ def _student_user_payload(user: User, student: Student) -> dict[str, object]:
         "student_id": student.student_id,
         "full_name": student.full_name,
     }
+
+
+def student_login_disabled_error() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Student sign-in is currently disabled by the administrator.",
+    )
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -42,12 +49,12 @@ def register_student(
             detail="Student registration is currently closed by the administrator.",
         )
 
-    # Locked so that a code is used once and every wrong guess is counted.
-    student = db.scalar(
-        select(Student).where(Student.student_id == payload.student_id).with_for_update()
-    )
+    student = db.scalar(select(Student).where(Student.student_id == payload.student_id))
     if student is None or not student.is_authorized:
-        raise invalid_code_error()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This Student ID is not authorized to register. Contact your class administrator.",
+        )
 
     existing = db.scalar(select(User.id).where(User.student_id == student.student_id))
     if existing is not None:
@@ -55,9 +62,6 @@ def register_student(
             status_code=status.HTTP_409_CONFLICT,
             detail="This Student ID is already registered. Please sign in instead.",
         )
-
-    check_code(db, student, payload.registration_code)
-    clear_code(student)
 
     user = User(
         student_id=student.student_id,
@@ -87,10 +91,7 @@ def login_student(
 ) -> dict[str, object]:
     portal = get_portal_settings(db)
     if not portal.student_login_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Student sign-in is currently disabled by the administrator.",
-        )
+        raise student_login_disabled_error()
 
     client = client_ip(request)
     register_attempt("student", payload.student_id, client)
@@ -150,6 +151,36 @@ def login_admin(
     clear_attempts("admin", payload.username, client)
     csrf_token = start_session(db, user, request, response)
     return {"role": "admin", "username": user.username, "csrf_token": csrf_token}
+
+
+@router.post("/login")
+def login(
+    payload: LoginIn,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Sign in a student or an administrator from the same form.
+
+    A Student ID wins over an identical administrator username. Failures read the same for
+    both, so the form does not reveal which administrator usernames exist.
+    """
+    is_student = db.scalar(select(User.id).where(User.student_id == payload.identifier))
+    if is_student is None and admin_username_exists(db, payload.identifier):
+        admin = AdminLoginIn(username=payload.identifier, password=payload.password)
+        try:
+            return login_admin(admin, request, response, db)
+        except HTTPException as exc:
+            if exc.status_code != status.HTTP_401_UNAUTHORIZED:
+                raise
+            if not get_portal_settings(db).student_login_enabled:
+                raise student_login_disabled_error() from None
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid Student ID or password.",
+            ) from None
+    student = StudentLoginIn(student_id=payload.identifier, password=payload.password)
+    return login_student(student, request, response, db)
 
 
 @router.get("/portal-status")

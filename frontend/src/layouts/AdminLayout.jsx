@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import Footer from "../components/Footer.jsx";
 import Wordmark from "../components/Wordmark.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -68,11 +69,11 @@ export default function AdminLayout() {
   const handleLogout = async () => {
     setLoggingOut(true);
     await logout();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { replace: true });
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="flex min-h-screen flex-col bg-white">
       <header className="bg-brand-600">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-10">
           <Link
@@ -93,9 +94,10 @@ export default function AdminLayout() {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-8 sm:px-10 sm:pt-12">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-16 pt-8 sm:px-10 sm:pt-12">
         <Outlet />
       </main>
+      <Footer className="mx-auto w-full max-w-[1280px] px-4 sm:px-10" />
     </div>
   );
 }

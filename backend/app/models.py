@@ -6,7 +6,6 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
-    Integer,
     Numeric,
     String,
     UniqueConstraint,
@@ -34,17 +33,7 @@ class Student(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
     )
-    # One-time registration code; see app/services/registration_codes.py.
-    registration_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    registration_code_expires_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    registration_code_failures: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0, server_default="0"
-    )
-    registration_code_retry_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    # Migration 0003 also left unused registration_code_* columns on this table.
 
     user: Mapped["User | None"] = relationship(
         back_populates="student", cascade="all, delete-orphan", passive_deletes=True

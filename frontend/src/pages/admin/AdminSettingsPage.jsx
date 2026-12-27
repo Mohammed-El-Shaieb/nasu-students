@@ -150,7 +150,7 @@ export default function AdminSettingsPage() {
               title="New students can register"
               description={
                 settings.student_registration_enabled
-                  ? "Anyone on the class list who has a registration code can create an account."
+                  ? "Anyone on the class list can create an account with their Student ID."
                   : "Nobody can create a new account. Students who already have one are not affected."
               }
               checked={settings.student_registration_enabled}
@@ -161,8 +161,7 @@ export default function AdminSettingsPage() {
           </div>
         ) : null}
         <p className="mt-5 text-slate-500">
-          These settings never affect administrator sign-in. Add students and create their codes on
-          the{" "}
+          These settings never affect administrator sign-in. Add students on the{" "}
           <Link to="/admin/students" className="text-link !py-0">
             Students page
           </Link>

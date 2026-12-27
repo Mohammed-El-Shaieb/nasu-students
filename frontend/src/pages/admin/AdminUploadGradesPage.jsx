@@ -238,7 +238,7 @@ export default function AdminUploadGradesPage() {
           accept=".xlsx,.xls,.csv"
           onFile={chooseFile}
           busy={busy}
-          helperText="Excel (.xlsx, .xls) or CSV, up to 5 MB"
+          helperText="Excel (.xlsx, .xls) or CSV, up to 4 MB"
         />
         {error ? (
           <Alert className="mt-4" tone="error">

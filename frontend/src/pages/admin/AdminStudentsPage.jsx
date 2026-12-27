@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import RegistrationCodesModal from "../../components/admin/RegistrationCodesModal.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
+import ExportGrades from "../../components/admin/ExportGrades.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import LoadError from "../../components/LoadError.jsx";
 import StudentFormModal from "../../components/admin/StudentFormModal.jsx";
@@ -8,21 +8,13 @@ import StudentPasswordModal from "../../components/admin/StudentPasswordModal.js
 import ImportStudentsModal from "../../components/admin/ImportStudentsModal.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
-import { errorMessage, formatDate, pluralize } from "../../lib/format.js";
+import { errorMessage, pluralize } from "../../lib/format.js";
 
 const FILTERS = [
   { key: "all", label: "Everyone" },
   { key: "registered", label: "Registered" },
   { key: "unregistered", label: "Not registered" },
 ];
-
-function accountStatus(student) {
-  if (student.is_registered) return "Registered";
-  if (student.registration_code_status === "active") {
-    return `Code expires ${formatDate(student.registration_code_expires_at)}`;
-  }
-  return student.registration_code_status === "expired" ? "Code expired" : "No code yet";
-}
 
 export default function AdminStudentsPage() {
   const toast = useToast();
@@ -34,7 +26,6 @@ export default function AdminStudentsPage() {
   const [filter, setFilter] = useState("all");
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [codesTarget, setCodesTarget] = useState(null); // { student: object | null }
   const [formState, setFormState] = useState(null); // { student: object | null }
   const [importOpen, setImportOpen] = useState(false);
   const [passwordTarget, setPasswordTarget] = useState(null);
@@ -120,13 +111,6 @@ export default function AdminStudentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setCodesTarget({ student: null })}
-          >
-            Create codes
-          </button>
           <button type="button" className="btn btn-secondary" onClick={() => setImportOpen(true)}>
             Import list
           </button>
@@ -139,6 +123,8 @@ export default function AdminStudentsPage() {
           </button>
         </div>
       </div>
+
+      <ExportGrades />
 
       <div className="mb-4 mt-8 flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="w-full max-w-[460px]">
@@ -247,24 +233,11 @@ export default function AdminStudentsPage() {
                   <span
                     className={`chip ${student.is_registered ? "chip-calm" : "chip-attention"}`}
                   >
-                    {accountStatus(student)}
+                    {student.is_registered ? "Registered" : "Not registered"}
                   </span>
                 </td>
                 <td className="block !border-b-0 !px-0 !py-0 md:table-cell md:!border-b md:!px-4 md:!py-3">
                   <div className="-ml-2.5 flex flex-wrap gap-0.5 md:-mr-2.5 md:ml-0 md:flex-nowrap md:justify-end">
-                    {!student.is_registered ? (
-                      <button
-                        type="button"
-                        className="text-action whitespace-nowrap"
-                        onClick={() => setCodesTarget({ student })}
-                        aria-label={`Create a registration code for ${student.full_name}`}
-                      >
-                        {student.registration_code_status === "active" ||
-                        student.registration_code_status === "expired"
-                          ? "New code"
-                          : "Create code"}
-                      </button>
-                    ) : null}
                     <button
                       type="button"
                       className="text-action whitespace-nowrap"
@@ -296,14 +269,6 @@ export default function AdminStudentsPage() {
           </tbody>
         </table>
       )}
-
-      {codesTarget ? (
-        <RegistrationCodesModal
-          student={codesTarget.student}
-          onClose={() => setCodesTarget(null)}
-          onIssued={reload}
-        />
-      ) : null}
 
       {formState ? (
         <StudentFormModal
