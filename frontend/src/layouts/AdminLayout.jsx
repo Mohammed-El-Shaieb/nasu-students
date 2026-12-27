@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import LevelBubble from "../components/LevelBubble.jsx";
 import Footer from "../components/Footer.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 import Wordmark from "../components/Wordmark.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { LEVELS } from "../lib/levels.js";
@@ -43,7 +44,7 @@ function AdminNav() {
         <span
           aria-hidden="true"
           style={{ width: marker.width, transform: `translateX(${marker.left}px)` }}
-          className="absolute inset-y-0 left-0 rounded-full bg-white transition-[transform,width] duration-300 ease-glide"
+          className="absolute inset-y-0 left-0 rounded-full bg-on-chrome transition-[transform,width] duration-300 ease-glide"
         />
       ) : null}
       {navItems.map(({ to, label }) => (
@@ -52,7 +53,7 @@ function AdminNav() {
           to={to}
           className={({ isActive }) =>
             `relative flex min-h-11 items-center rounded-full px-[18px] font-medium transition-colors duration-200 ${focusOnNavy} focus-visible:outline-offset-2 ${
-              isActive ? "text-navy-900" : "text-white hover:bg-white/15"
+              isActive ? "text-chrome-ink" : "text-on-chrome hover:bg-on-chrome/15"
             }`
           }
         >
@@ -133,8 +134,8 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <header className="bg-brand-600">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-10">
+      <header className="bg-chrome">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-8 px-4 py-3 sm:px-10">
           <Link
             to="/admin/students"
             aria-label="NASU Students admin home"
@@ -143,14 +144,19 @@ export default function AdminLayout() {
             <Wordmark variant="light" />
           </Link>
           <AdminNav />
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className={`ml-auto rounded py-2.5 text-white underline underline-offset-2 disabled:opacity-60 ${focusOnNavy}`}
-          >
-            {loggingOut ? "Signing out..." : "Sign out"}
-          </button>
+          <div className="ml-auto flex items-center gap-1 sm:gap-3">
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className={`rounded py-2.5 text-on-chrome underline underline-offset-2 disabled:opacity-60 ${focusOnNavy}`}
+            >
+              {loggingOut ? "Signing out..." : "Sign out"}
+            </button>
+            <ThemeToggle
+              className={`-mr-2.5 flex size-11 items-center justify-center rounded-full text-on-chrome hover:bg-on-chrome/15 ${focusOnNavy}`}
+            />
+          </div>
         </div>
       </header>
       {hasLevels ? <LevelStrip level={level} onChange={setLevel} /> : null}

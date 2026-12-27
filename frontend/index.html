@@ -8,6 +8,15 @@
       name="description"
       content="NASU Students – a simple, secure portal where students view their published subject grades."
     />
+    <script>
+      // Before the first paint, so a dark page never flashes white. See src/lib/theme.js.
+      try {
+        if (localStorage.getItem("nasu-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          document.querySelector('meta[name="theme-color"]').content = "#15263f";
+        }
+      } catch {}
+    </script>
     <title>NASU Students — Student Grades Portal</title>
   </head>
   <body>

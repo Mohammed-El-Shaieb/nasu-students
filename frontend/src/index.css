@@ -45,6 +45,11 @@
   --color-alert-ink: #7d2410;
   --color-danger: #a8331a;
 
+  /* The administrator's header, which stays dark in both themes. */
+  --color-chrome: #173258;
+  --color-on-chrome: #ffffff;
+  --color-chrome-ink: #0e1d33;
+
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
   --shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 18px 36px -16px rgba(23, 48, 100, 0.28);
   --shadow-modal: 0 24px 60px -12px rgba(7, 22, 44, 0.35);
@@ -110,6 +115,67 @@
       transform: translateY(0) scale(1);
     }
   }
+}
+
+/*
+ * Dark theme. The scales are flipped rather than restyled: "white" is the surface, "brand-600"
+ * the light accent, so text-white on bg-brand-600 becomes dark text on light blue.
+ * Not used on paper, where browsers leave out the dark background.
+ */
+@media not print {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-white: #0e1828;
+
+    --color-navy-900: #e9eff8;
+    --color-navy-950: #02060d;
+
+    --color-brand-50: #18273d;
+    --color-brand-100: #22354f;
+    --color-brand-200: #2f4664;
+    --color-brand-300: #456080;
+    --color-brand-400: #6985a8;
+    --color-brand-500: #8eacd2;
+    --color-brand-600: #a9c7ee;
+    --color-brand-700: #c6dbf6;
+
+    --color-slate-50: #132033;
+    --color-slate-100: #1c2c43;
+    --color-slate-200: #2a3c56;
+    --color-slate-300: #456080;
+    --color-slate-400: #8496ae;
+    --color-slate-500: #a3b3c8;
+    --color-slate-600: #b9c6d8;
+    --color-slate-700: #d0dae8;
+
+    --color-marker: #4b3a10;
+    --color-alert: #47201a;
+    --color-alert-ink: #ffc9bb;
+    --color-danger: #f79a84;
+
+    --color-chrome: #15263f;
+
+    --shadow-modal: 0 0 0 1px #2a3c56, 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* While the theme changes, only the sweep in src/lib/theme.js moves. */
+.theme-sweep,
+.theme-sweep *,
+.theme-sweep ::before,
+.theme-sweep ::after {
+  transition: none !important;
+}
+
+.theme-sweep::view-transition {
+  pointer-events: none;
+}
+
+.theme-sweep::view-transition-old(root),
+.theme-sweep::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 @layer base {
