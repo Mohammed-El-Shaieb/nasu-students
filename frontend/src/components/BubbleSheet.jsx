@@ -13,18 +13,25 @@ export default function BubbleSheet({ value }) {
             className="flex flex-col items-center gap-2 border-brand-300 pb-3.5 not-last:border-r"
           >
             <span className="flex h-[52px] w-full items-center justify-center border-b-2 border-brand-600 text-2xl font-semibold">
-              {value[column] || ""}
+              <span key={value[column] || ""} className="animate-mark">
+                {value[column] || ""}
+              </span>
             </span>
             {DIGITS.map((digit) => (
               <span
                 key={digit}
-                className={`flex h-[30px] w-[30px] items-center justify-center rounded-full border-[1.5px] text-sm transition-colors ${
+                className={`relative flex h-[30px] w-[30px] items-center justify-center rounded-full border-[1.5px] text-sm transition-colors duration-200 ${
                   value[column] === digit
-                    ? "border-brand-600 bg-brand-600 text-white"
+                    ? "border-brand-600 text-white"
                     : "border-brand-300 text-brand-600"
                 }`}
               >
-                {digit}
+                <span
+                  className={`absolute -inset-px rounded-full bg-brand-600 transition-transform duration-300 ease-mark ${
+                    value[column] === digit ? "scale-100" : "scale-0"
+                  }`}
+                />
+                <span className="relative">{digit}</span>
               </span>
             ))}
           </div>

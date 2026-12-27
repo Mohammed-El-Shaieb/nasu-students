@@ -176,6 +176,25 @@ export default function AdminUploadGradesPage() {
     const saved = result.added + result.updated;
     return (
       <div className="bg-brand-50 p-6 sm:p-14">
+        {saved > 0 ? (
+          <span
+            aria-hidden="true"
+            className="mb-5 flex h-14 w-14 animate-mark items-center justify-center rounded-full bg-brand-600 text-white"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8">
+              <path
+                d="M5 12.5l4.5 4.5L19 7.5"
+                pathLength="1"
+                strokeDasharray="1"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="animate-draw"
+              />
+            </svg>
+          </span>
+        ) : null}
         <h1 className="page-title" role="status">
           {saved > 0 ? `${pluralize(saved, "grade")} published` : "No grades were published"}
         </h1>

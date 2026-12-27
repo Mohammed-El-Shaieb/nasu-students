@@ -5,6 +5,9 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage, formatNumber } from "../../lib/format.js";
 
+// Grades appear in reading order, but nobody waits longer than this to see the last one.
+const MAX_DELAY = 500;
+
 function StudentId({ value }) {
   if (!/^\d{1,12}$/.test(value)) return <p className="text-lg">Student ID {value}</p>;
   return (
@@ -14,7 +17,8 @@ function StudentId({ value }) {
         <span
           key={index}
           aria-hidden="true"
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-brand-600 text-[15px] font-medium text-white"
+          style={{ animationDelay: `${index * 45}ms` }}
+          className="flex animate-mark h-[30px] w-[30px] items-center justify-center rounded-full bg-brand-600 text-[15px] font-medium text-white"
         >
           {digit}
         </span>
@@ -23,11 +27,12 @@ function StudentId({ value }) {
   );
 }
 
-function GradeTile({ activity }) {
+function GradeTile({ activity, delay }) {
   const published = activity.grade !== null;
   return (
     <li
-      className={`flex min-h-[124px] flex-col justify-between gap-3 p-4 shadow-[0_0_0_1px_var(--color-brand-300)] ${
+      style={{ animationDelay: `${delay}ms` }}
+      className={`flex animate-fade-up min-h-[124px] flex-col justify-between gap-3 p-4 shadow-[0_0_0_1px_var(--color-brand-300)] ${
         published ? "bg-white" : "bg-slate-50"
       }`}
     >
@@ -50,7 +55,7 @@ function GradeTile({ activity }) {
   );
 }
 
-function SubjectGrades({ subject }) {
+function SubjectGrades({ subject, order }) {
   const { activities } = subject;
   const published = activities.filter((activity) => activity.grade !== null).length;
   return (
@@ -67,8 +72,12 @@ function SubjectGrades({ subject }) {
       </div>
       {activities.length > 0 ? (
         <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(145px,1fr))] content-start gap-px p-px">
-          {activities.map((activity) => (
-            <GradeTile key={activity.id} activity={activity} />
+          {activities.map((activity, index) => (
+            <GradeTile
+              key={activity.id}
+              activity={activity}
+              delay={Math.min(order * 90 + index * 45, MAX_DELAY)}
+            />
           ))}
         </ul>
       ) : null}
@@ -123,7 +132,9 @@ export default function StudentDashboardPage() {
             Subjects appear here once your administrator adds them.
           </EmptyState>
         ) : (
-          subjects.map((subject) => <SubjectGrades key={subject.id} subject={subject} />)
+          subjects.map((subject, index) => (
+            <SubjectGrades key={subject.id} subject={subject} order={index} />
+          ))
         )}
       </main>
     </>

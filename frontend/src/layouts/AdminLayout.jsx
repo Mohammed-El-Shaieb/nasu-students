@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Wordmark from "../components/Wordmark.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -10,6 +10,55 @@ const navItems = [
 ];
 
 const focusOnNavy = "focus:outline-none focus-visible:outline-3 focus-visible:outline-marker-line";
+
+/** Navigation whose white marker slides to the section that is open. */
+function AdminNav() {
+  const { pathname } = useLocation();
+  const navRef = useRef(null);
+  const [marker, setMarker] = useState(null);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const measure = () => {
+      const link = nav.querySelector('[aria-current="page"]');
+      setMarker(link ? { left: link.offsetLeft, width: link.offsetWidth } : null);
+    };
+    measure();
+    // Links change width when the web font arrives or the text size changes.
+    const observer = new ResizeObserver(measure);
+    for (const link of nav.querySelectorAll("a")) observer.observe(link);
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label="Administrator"
+      className="relative order-last flex w-full gap-1 md:order-none md:w-auto"
+    >
+      {marker ? (
+        <span
+          aria-hidden="true"
+          style={{ width: marker.width, transform: `translateX(${marker.left}px)` }}
+          className="absolute inset-y-0 left-0 rounded-full bg-white transition-[transform,width] duration-300 ease-glide"
+        />
+      ) : null}
+      {navItems.map(({ to, label }) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) =>
+            `relative flex min-h-11 items-center rounded-full px-[18px] font-medium transition-colors duration-200 ${focusOnNavy} focus-visible:outline-offset-2 ${
+              isActive ? "text-navy-900" : "text-white hover:bg-white/15"
+            }`
+          }
+        >
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 export default function AdminLayout() {
   const { logout } = useAuth();
@@ -33,24 +82,7 @@ export default function AdminLayout() {
           >
             <Wordmark variant="light" />
           </Link>
-          <nav
-            aria-label="Administrator"
-            className="order-last flex w-full gap-1 md:order-none md:w-auto"
-          >
-            {navItems.map(({ to, label }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `flex min-h-11 items-center rounded-full px-[18px] font-medium ${focusOnNavy} focus-visible:outline-offset-2 ${
-                    isActive ? "bg-white text-navy-900" : "text-white hover:bg-white/15"
-                  }`
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+          <AdminNav />
           <button
             type="button"
             onClick={handleLogout}
