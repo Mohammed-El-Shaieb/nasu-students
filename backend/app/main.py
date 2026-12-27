@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy.exc import DataError
 
+from app.body_limit import BodyLimitMiddleware
 from app.config import settings
 from app.database import SessionLocal
 from app.routers import admin_grades, admin_settings, admin_students, auth, student
@@ -33,9 +35,9 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="NASU Students API",
     version="1.0.0",
-    docs_url="/api/docs",
+    docs_url=None if settings.is_production else "/api/docs",
     redoc_url=None,
-    openapi_url="/api/openapi.json",
+    openapi_url=None if settings.is_production else "/api/openapi.json",
     lifespan=lifespan,
 )
 
@@ -78,12 +80,22 @@ async def validation_exception_handler(
     return JSONResponse(status_code=422, content={"detail": message})
 
 
+@app.exception_handler(DataError)
+async def data_error_handler(_: Request, exc: DataError) -> JSONResponse:
+    """Values PostgreSQL cannot store (NUL characters, out-of-range ids) are bad input."""
+    return JSONResponse(status_code=400, content={"detail": "The request contains an invalid value."})
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
     logger.exception("Unhandled server error", exc_info=exc)
     return JSONResponse(
         status_code=500, content={"detail": "Something went wrong on the server. Please try again."}
     )
+
+
+# 1 MB of headroom so files just over the limit still get the friendlier upload message.
+app.add_middleware(BodyLimitMiddleware, max_bytes=(settings.max_upload_mb + 1) * 1024 * 1024)
 
 
 @app.middleware("http")

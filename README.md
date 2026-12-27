@@ -38,6 +38,9 @@ PostgreSQL** on the backend.
     upload a sheet with `Student ID` and `Full Name`. Every valid row becomes an authorized
     Student ID. When a student registers for the first time their ID must be on this list, and
     the name from the sheet is what appears on their dashboard.
+  - **Set password** (key icon): type or generate a new password for any student. It is shown once
+    so it can be handed over, signs the student out everywhere, and creates the account if they never
+    registered. Existing passwords are hashed and can never be displayed.
   - Deleting a student removes their account, sessions, and uploaded grades.
 - **Settings** (`/admin/settings`):
   - **Allow student sign-in** — when off, student logins are refused with a clear message and all
@@ -66,6 +69,9 @@ PostgreSQL** on the backend.
   responses and must be sent in the `X-CSRF-Token` header on every authenticated mutating request
   (including multipart uploads). Tokens are kept in memory only — no `localStorage` as a source of
   truth.
+- **Sign-in throttling**: 10 attempts per account per 15 minutes, then `429`. A successful sign-in or
+  an admin password change clears it. Counters are in memory, so keep the app on a single process.
+- Request bodies over the upload limit are rejected with `413` before being stored.
 - Cache-Control: `no-store` on API responses, plus baseline security headers (`X-Content-Type-Options`,
   `X-Frame-Options`, `Referrer-Policy`, HSTS in production).
 - Upload guardrails: file type allow-list (`.xlsx`, `.xls`, `.csv`), max 5 MB (configurable),
@@ -122,7 +128,7 @@ classgrades/
 
 In production a single FastAPI process serves the JSON API under `/api` **and** the built React
 single-page app for all other routes, so the browser talks to the same origin (no CORS needed).
-Interactive API docs are available at `/api/docs`.
+Interactive API docs are available at `/api/docs` (disabled when `ENVIRONMENT=production`).
 
 ### Database schema (overview)
 
@@ -370,7 +376,7 @@ frontend. Remove `ADMIN_PASSWORD` from the service after the first deploy.
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | `postgresql+psycopg://classgrades:classgrades@localhost:5432/classgrades` | PostgreSQL connection URL. Plain `postgresql://` is normalized to the psycopg driver. |
-| `ENVIRONMENT` | `development` | `production` enables HSTS header. |
+| `ENVIRONMENT` | `development` | `production` enables the HSTS header and disables `/api/docs`. |
 | `COOKIE_SECURE` | `true` | Set `false` **only** for local HTTP development. |
 | `SESSION_COOKIE_NAME` | `classgrades_session` | Name of the session cookie. |
 | `SESSION_IDLE_MINUTES` | `30` | Sliding idle timeout for sessions. |
@@ -405,6 +411,7 @@ responses). Errors are returned as `{"detail": "message"}`.
 | `GET /api/student/subjects/{id}` | student | Subject + activities (`activity_name`, `max_grade`, own `grade` or `null`) |
 | `GET/POST /api/admin/students` | admin | List/search (`?search=`) or add student |
 | `PUT/DELETE /api/admin/students/{id}` | admin | Edit name/Student ID or delete student |
+| `PUT /api/admin/students/{id}/password` | admin | Set a student's password (creates the account if needed, revokes their sessions) |
 | `POST /api/admin/students/import/preview` | admin | Multipart `file` — preview student import |
 | `POST /api/admin/students/import/commit` | admin | Multipart `file` — commit student import |
 | `GET/POST /api/admin/subjects` | admin | List or create subjects |

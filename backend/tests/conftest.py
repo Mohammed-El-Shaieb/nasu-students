@@ -22,6 +22,7 @@ from sqlalchemy import text  # noqa: E402
 from app.database import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.admins import create_admin  # noqa: E402
+from app.services.login_throttle import reset_all  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ADMIN_USERNAME = "admin"
@@ -40,6 +41,7 @@ def migrated_database():
 
 @pytest.fixture(autouse=True)
 def clean_database(migrated_database):
+    reset_all()
     with engine.begin() as conn:
         conn.execute(
             text(

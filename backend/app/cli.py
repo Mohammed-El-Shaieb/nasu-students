@@ -12,10 +12,10 @@ import getpass
 import os
 import sys
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.database import SessionLocal
-from app.models import User
+from app.models import User, UserSession
 from app.security import hash_password
 from app.services.admins import create_admin, normalize_admin_username
 
@@ -48,6 +48,7 @@ def command_create_admin(args: argparse.Namespace) -> int:
             if len(password) < 8:
                 raise ValueError("Admin password must be at least 8 characters.")
             existing.password_hash = hash_password(password)
+            db.execute(delete(UserSession).where(UserSession.user_id == existing.id))
             db.commit()
             print(f"Password updated for admin '{username}'.")
             return 0

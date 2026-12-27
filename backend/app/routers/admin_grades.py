@@ -284,20 +284,20 @@ def delete_activity(
 # ---------------------------------------------------------------------------
 
 
-async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
-    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+def _read_upload(file: UploadFile) -> tuple[str, bytes]:
+    data = file.file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     return file.filename or "", data
 
 
 @router.post("/activities/{activity_id}/grades/preview")
-async def preview_activity_grades(
+def preview_activity_grades(
     activity_id: int,
     file: UploadFile = File(...),
     _: User = Depends(require_admin_write),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     activity = _get_activity(db, activity_id)
-    filename, data = await _read_upload(file)
+    filename, data = _read_upload(file)
     try:
         return preview_grades(db, activity, filename, data)
     except SpreadsheetError as exc:
@@ -305,14 +305,14 @@ async def preview_activity_grades(
 
 
 @router.post("/activities/{activity_id}/grades/commit")
-async def commit_activity_grades(
+def commit_activity_grades(
     activity_id: int,
     file: UploadFile = File(...),
     _: User = Depends(require_admin_write),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     activity = _get_activity(db, activity_id)
-    filename, data = await _read_upload(file)
+    filename, data = _read_upload(file)
     try:
         return commit_grades(db, activity, filename, data)
     except SpreadsheetError as exc:

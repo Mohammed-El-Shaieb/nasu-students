@@ -1,13 +1,15 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
 from app.deps import require_admin, require_admin_write
-from app.models import Student, User
-from app.schemas import StudentIn
+from app.models import Student, User, UserSession
+from app.schemas import StudentIn, StudentPasswordIn
+from app.security import hash_password
+from app.services.login_throttle import clear_attempts
 from app.services.spreadsheets import (
     SpreadsheetError,
     commit_students,
@@ -42,8 +44,8 @@ def _is_registered(db: Session, student_id: str) -> bool:
     )
 
 
-async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
-    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+def _read_upload(file: UploadFile) -> tuple[str, bytes]:
+    data = file.file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     return file.filename or "", data
 
 
@@ -108,12 +110,12 @@ def add_student(
 
 
 @router.post("/import/preview")
-async def preview_students_import(
+def preview_students_import(
     file: UploadFile = File(...),
     _: User = Depends(require_admin_write),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    filename, data = await _read_upload(file)
+    filename, data = _read_upload(file)
     try:
         return preview_students(db, filename, data)
     except SpreadsheetError as exc:
@@ -121,12 +123,12 @@ async def preview_students_import(
 
 
 @router.post("/import/commit")
-async def commit_students_import(
+def commit_students_import(
     file: UploadFile = File(...),
     _: User = Depends(require_admin_write),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    filename, data = await _read_upload(file)
+    filename, data = _read_upload(file)
     try:
         return commit_students(db, filename, data)
     except SpreadsheetError as exc:
@@ -168,6 +170,38 @@ def update_student(
         ) from None
     db.refresh(student)
     return _serialize_student(student, _is_registered(db, student.student_id))
+
+
+@router.put("/{student_pk}/password", status_code=status.HTTP_204_NO_CONTENT)
+def set_student_password(
+    student_pk: int,
+    payload: StudentPasswordIn,
+    _: User = Depends(require_admin_write),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Replace a student's password, creating the account if they never registered."""
+    student = db.get(Student, student_pk)
+    if student is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+
+    password_hash = hash_password(payload.password)
+    user = db.scalar(select(User).where(User.student_id == student.student_id))
+    if user is None:
+        db.add(User(student_id=student.student_id, password_hash=password_hash, role="student"))
+    else:
+        user.password_hash = password_hash
+        # Whoever was signed in with the old password is signed out.
+        db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This student just registered. Please try again.",
+        ) from None
+    clear_attempts("student", student.student_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/{student_pk}", status_code=status.HTTP_204_NO_CONTENT)
