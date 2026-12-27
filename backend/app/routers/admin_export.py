@@ -5,8 +5,10 @@ import json
 from datetime import date, datetime, timezone
 from enum import StrEnum
 from io import StringIO
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,6 +16,8 @@ from app.database import get_db
 from app.deps import require_admin
 from app.models import Activity, Grade, Student, Subject, User
 from app.validators import decimal_number, decimal_text
+
+MAX_ID = 2**31 - 1  # The largest value PostgreSQL stores in the id column.
 
 router = APIRouter(prefix="/api/admin", tags=["admin-export"])
 
@@ -41,10 +45,17 @@ def _utc_text(value: datetime | None) -> str:
 def export_grades(
     format: ExportFormat,
     order: ExportOrder = ExportOrder.id,
+    only: Annotated[
+        list[Annotated[int, Field(ge=1, le=MAX_ID)]] | None, Query(alias="student")
+    ] = None,
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Response:
-    students = db.scalars(select(Student).order_by(Student.student_id)).all()
+    """Export every student, or only those whose `id` is given in `student`."""
+    query = select(Student).order_by(Student.student_id)
+    if only is not None:
+        query = query.where(Student.id.in_(only))
+    students = db.scalars(query).all()
     activities = db.execute(
         select(Activity, Subject.subject_name)
         .join(Subject, Subject.id == Activity.subject_id)
@@ -131,7 +142,8 @@ def export_grades(
         ).encode()
         media_type = "application/json"
 
-    filename = f"nasu-students-{date.today().isoformat()}.{format}"
+    name = "nasu-students" if only is None else "nasu-students-selected"
+    filename = f"{name}-{date.today().isoformat()}.{format}"
     return Response(
         content,
         media_type=media_type,

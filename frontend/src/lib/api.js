@@ -4,6 +4,12 @@ export function setCsrfToken(token) {
   csrfToken = token || null;
 }
 
+// For answers that come from the host rather than the app, which have no "detail".
+const FALLBACK_MESSAGES = {
+  413: "The file is too large.",
+  429: "Too many attempts from this network. Wait 10 minutes and try again.",
+};
+
 export class ApiError extends Error {
   constructor(message, status = 0, data = null) {
     super(message);
@@ -63,9 +69,8 @@ export async function api(path, options = {}) {
   if (!response.ok) {
     const message =
       (data && typeof data.detail === "string" && data.detail) ||
-      (response.status === 413
-        ? "The file is too large."
-        : `Request failed (${response.status}). Please try again.`);
+      FALLBACK_MESSAGES[response.status] ||
+      `Request failed (${response.status}). Please try again.`;
 
     if (response.status === 401 && !path.startsWith("/auth/")) {
       window.dispatchEvent(new CustomEvent("classgrades:unauthorized"));

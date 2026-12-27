@@ -73,6 +73,22 @@ def test_json_export_can_be_ordered_by_marks(admin):
     assert students[2]["total"] is None and students[2]["registered_at"] is None
 
 
+def test_export_can_be_limited_to_chosen_students(admin):
+    fill(admin)
+    ids = {s["student_id"]: s["id"] for s in admin.get("/api/admin/students").json()}
+    params = {"format": "json", "order": "marks", "student": [ids["00125"], ids["20250125"]]}
+    response = admin.get("/api/admin/export", params=params)
+    assert "selected" in response.headers["content-disposition"]
+    assert [s["student_id"] for s in response.json()] == ["20250125", "00125"]
+
+    # A student who was deleted meanwhile is left out rather than failing the export.
+    params["student"] = [ids["00125"], 999999]
+    response = admin.get("/api/admin/export", params=params)
+    assert [s["student_id"] for s in response.json()] == ["00125"]
+    for bad in ("0", "abc", str(2**31)):
+        assert admin.get(f"/api/admin/export?format=csv&student={bad}").status_code == 422
+
+
 def test_export_rejects_unknown_choices(admin):
     assert admin.get("/api/admin/export?format=xml").status_code == 422
     assert admin.get("/api/admin/export?format=csv&order=name").status_code == 422

@@ -2,7 +2,7 @@ import { useState } from "react";
 import Modal from "../Modal.jsx";
 import { Alert, Spinner } from "../FormControls.jsx";
 import { downloadFile } from "../../lib/api.js";
-import { errorMessage } from "../../lib/format.js";
+import { errorMessage, pluralize } from "../../lib/format.js";
 
 const ORDERS = [
   { value: "marks", label: "Highest total first" },
@@ -40,8 +40,8 @@ function Choices({ legend, name, options, value, onChange, disabled }) {
   );
 }
 
-/** Downloads everything the site holds about every student, except passwords. */
-export default function ExportDataModal({ onClose }) {
+/** Downloads everything but passwords, for the students in `studentIds` or for everyone. */
+export default function ExportDataModal({ studentIds = [], onClose }) {
   const [order, setOrder] = useState("marks");
   const [format, setFormat] = useState("csv");
   const [error, setError] = useState("");
@@ -52,7 +52,9 @@ export default function ExportDataModal({ onClose }) {
     setDownloading(true);
     setError("");
     try {
-      await downloadFile(`/admin/export?format=${format}&order=${order}`);
+      const params = new URLSearchParams({ format, order });
+      studentIds.forEach((id) => params.append("student", id));
+      await downloadFile(`/admin/export?${params}`);
       onClose();
     } catch (requestError) {
       setError(errorMessage(requestError));
@@ -65,8 +67,14 @@ export default function ExportDataModal({ onClose }) {
       open
       onClose={onClose}
       disableClose={downloading}
-      title="Export all data"
-      description="One file with every student's name, ID, marks, total and account status."
+      title={
+        studentIds.length > 0 ? `Export ${pluralize(studentIds.length, "student")}` : "Export all data"
+      }
+      description={
+        studentIds.length > 0
+          ? "One file with the chosen students' names, IDs, marks, totals and account status."
+          : "One file with every student's name, ID, marks, total and account status. To export only some students, tick them in the list first."
+      }
       footer={
         <>
           <button

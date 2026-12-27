@@ -31,6 +31,7 @@ PostgreSQL** on the backend.
   no public admin registration.
 - **Export all data** (Students page): every student's name, ID, marks, total, and account status in
   one CSV or JSON file, ordered by total or by Student ID. Passwords are never included.
+  Tick students in the list to export only those.
 - **Students Management** (only section 1):
   - View, search (name or Student ID), add, edit (name and Student ID), and delete students.
   - Registration status (Registered / Not Registered) for every student.
@@ -454,7 +455,7 @@ responses). Errors are returned as `{"detail": "message"}`.
 | `GET /api/auth/me` | any | Current user + CSRF token, or `401` |
 | `GET /api/auth/portal-status` | public | Whether student login / registration are currently open |
 | `POST /api/auth/logout` | any | End session |
-| `GET /api/admin/export?format=csv\|json&order=id\|marks` | admin | Everything held about every student except passwords, as a download |
+| `GET /api/admin/export?format=csv\|json&order=id\|marks&student=1` | admin | Everything held about every student except passwords, as a download; repeat `student` (the numeric `id`) to choose students |
 | `GET/PUT /api/admin/settings` | admin | Read or change student login / registration switches (`PUT` revokes student sessions when login is turned off) |
 | `GET /api/student/grades` | student | Every subject with its activities and the student's own grades |
 | `GET /api/student/subjects` | student | Subject cards: `id`, `subject_name`, `activity_count` |

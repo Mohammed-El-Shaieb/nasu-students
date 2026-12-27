@@ -28,7 +28,8 @@ export default function AdminStudentsPage() {
 
   const [formState, setFormState] = useState(null); // { student: object | null }
   const [importOpen, setImportOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [selected, setSelected] = useState(() => new Set()); // ids, kept while searching
+  const [exportIds, setExportIds] = useState(null); // ids to export, empty for everyone
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -60,12 +61,20 @@ export default function AdminStudentsPage() {
     };
   }, [search, reloadKey]);
 
+  const select = (ids, on) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+      return next;
+    });
+
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
       await api(`/admin/students/${deleteTarget.id}`, { method: "DELETE" });
       toast.success("Student deleted.");
+      select([deleteTarget.id], false);
       setDeleteTarget(null);
       reload();
       // The row that opened the dialog is about to disappear, so give focus a place to land.
@@ -87,6 +96,8 @@ export default function AdminStudentsPage() {
   const visible = students?.filter(
     (student) => filter === "all" || student.is_registered === (filter === "registered")
   );
+  const visibleIds = visible?.map((student) => student.id) ?? [];
+  const visibleSelected = visibleIds.filter((id) => selected.has(id)).length;
   const clearFilters = () => {
     setSearch("");
     setFilter("all");
@@ -112,7 +123,7 @@ export default function AdminStudentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <button type="button" className="btn btn-secondary" onClick={() => setExportOpen(true)}>
+          <button type="button" className="btn btn-secondary" onClick={() => setExportIds([])}>
             Export all data
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setImportOpen(true)}>
@@ -160,6 +171,49 @@ export default function AdminStudentsPage() {
           ))}
         </div>
       </div>
+
+      {visibleIds.length > 0 || selected.size > 0 ? (
+        <div className="mb-2 flex min-h-14 flex-wrap items-center gap-x-4 bg-brand-50 px-4 py-1.5">
+          <label className="mr-auto flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-brand-600"
+              checked={visibleSelected > 0 && visibleSelected === visibleIds.length}
+              ref={(box) => {
+                if (box) {
+                  box.indeterminate = visibleSelected > 0 && visibleSelected < visibleIds.length;
+                }
+              }}
+              disabled={visibleIds.length === 0}
+              onChange={(event) => select(visibleIds, event.target.checked)}
+            />
+            Select all shown
+          </label>
+          <p role="status" className="text-slate-500">
+            {selected.size > 0
+              ? `${pluralize(selected.size, "student")} selected`
+              : "Tick students to export only them"}
+          </p>
+          {selected.size > 0 ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setExportIds([...selected])}
+              >
+                Export selected
+              </button>
+              <button
+                type="button"
+                className="text-action"
+                onClick={() => setSelected(new Set())}
+              >
+                Clear
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {error ? (
         <LoadError title="Couldn't load students" message={error} onRetry={retry} />
@@ -226,7 +280,16 @@ export default function AdminStudentsPage() {
                   scope="row"
                   className="block !border-b-0 !px-0 !py-0 md:table-cell md:!border-b md:!px-4 md:!py-3"
                 >
-                  <span className="wrap-anywhere font-medium">{student.full_name}</span>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 md:min-h-0">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0 accent-brand-600"
+                      checked={selected.has(student.id)}
+                      onChange={(event) => select([student.id], event.target.checked)}
+                      aria-label={`Select ${student.full_name}`}
+                    />
+                    <span className="wrap-anywhere font-medium">{student.full_name}</span>
+                  </label>
                 </th>
                 <td className="wrap-anywhere block !border-b-0 !px-0 !py-0 md:table-cell md:!border-b md:!px-4 md:!py-3">
                   {student.student_id}
@@ -292,7 +355,9 @@ export default function AdminStudentsPage() {
         <ImportStudentsModal onClose={() => setImportOpen(false)} onImported={reload} />
       ) : null}
 
-      {exportOpen ? <ExportDataModal onClose={() => setExportOpen(false)} /> : null}
+      {exportIds ? (
+        <ExportDataModal studentIds={exportIds} onClose={() => setExportIds(null)} />
+      ) : null}
 
       {deleteTarget ? (
         <ConfirmDialog
