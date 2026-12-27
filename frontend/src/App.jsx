@@ -11,6 +11,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
+import ConnectionError from "./components/ConnectionError.jsx";
 import FullPageLoader from "./components/FullPageLoader.jsx";
 import Wordmark from "./components/Wordmark.jsx";
 import StudentLayout from "./layouts/StudentLayout.jsx";
@@ -28,6 +29,11 @@ import AdminSettingsPage from "./pages/admin/AdminSettingsPage.jsx";
 function homeFor(user) {
   if (!user) return "/login";
   return user.role === "admin" ? "/admin/students" : "/dashboard";
+}
+
+function RequireConnection() {
+  const { connectionError } = useAuth();
+  return connectionError ? <ConnectionError /> : <Outlet />;
 }
 
 function RequireRole({ role }) {
@@ -83,25 +89,27 @@ export default function App() {
         <AuthProvider>
           <ScrollToTop />
           <Routes>
-            <Route path="/" element={<RootRedirect />} />
-            <Route path="/login" element={<StudentLoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route element={<RequireConnection />}>
+              <Route path="/" element={<RootRedirect />} />
+              <Route path="/login" element={<StudentLoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
 
-            <Route element={<RequireRole role="student" />}>
-              <Route element={<StudentLayout />}>
-                <Route path="/dashboard" element={<StudentDashboardPage />} />
-                <Route path="/subjects/:subjectId" element={<SubjectPage />} />
+              <Route element={<RequireRole role="student" />}>
+                <Route element={<StudentLayout />}>
+                  <Route path="/dashboard" element={<StudentDashboardPage />} />
+                  <Route path="/subjects/:subjectId" element={<SubjectPage />} />
+                </Route>
               </Route>
-            </Route>
 
-            <Route element={<RequireRole role="admin" />}>
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<Navigate to="/admin/students" replace />} />
-                <Route path="students" element={<AdminStudentsPage />} />
-                <Route path="grades" element={<AdminGradesPage />} />
-                <Route path="grades/subjects/:subjectId" element={<AdminSubjectPage />} />
-                <Route path="settings" element={<AdminSettingsPage />} />
+              <Route element={<RequireRole role="admin" />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<Navigate to="/admin/students" replace />} />
+                  <Route path="students" element={<AdminStudentsPage />} />
+                  <Route path="grades" element={<AdminGradesPage />} />
+                  <Route path="grades/subjects/:subjectId" element={<AdminSubjectPage />} />
+                  <Route path="settings" element={<AdminSettingsPage />} />
+                </Route>
               </Route>
             </Route>
 

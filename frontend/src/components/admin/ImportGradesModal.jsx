@@ -167,7 +167,7 @@ export default function ImportGradesModal({ activity, onClose, onDone }) {
               Expected columns
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {["Student ID", "Full Name", "Grade"].map((column) => (
+              {["Student ID", "Full Name (optional)", "Grade"].map((column) => (
                 <code
                   key={column}
                   className="rounded-md bg-white px-2 py-1 font-mono text-[11px] font-medium text-navy-900 ring-1 ring-slate-200"

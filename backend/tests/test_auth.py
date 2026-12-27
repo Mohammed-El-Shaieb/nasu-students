@@ -245,6 +245,26 @@ def test_sessions_expire_after_30_minutes_of_inactivity(admin, client):
         db.close()
 
 
+def test_auth_check_reports_an_expired_session(admin, client):
+    """The sign-in pages rely on this wording to explain why the user was signed out."""
+    db = SessionLocal()
+    try:
+        session = db.scalar(select(UserSession))
+        session.last_seen_at = datetime.now(timezone.utc) - timedelta(minutes=31)
+        db.commit()
+    finally:
+        db.close()
+
+    response = client.get("/api/auth/me")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Your session has expired. Please sign in again."
+
+    # A visitor without a session is simply signed out, not expired.
+    response = new_client().get("/api/auth/me")
+    assert response.status_code == 401
+    assert "expired" not in response.json()["detail"].lower()
+
+
 def test_raw_session_tokens_are_not_stored_in_database(admin, client):
     add_student(admin)
     student = new_client()

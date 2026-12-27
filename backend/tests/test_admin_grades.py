@@ -422,3 +422,61 @@ def test_grade_upload_validation_and_file_errors(admin):
         assert grades == {"20250123": Decimal("0.00"), "20250124": Decimal("10.00")}
     finally:
         db.close()
+
+
+def test_grade_upload_accepts_files_without_full_name(admin):
+    add_student(admin, "00125", "Leading Zero")
+    add_student(admin, "20250124", "Ahmed Ali")
+    dbms = make_subject(admin, "DBMS")
+    lab = make_activity(admin, dbms["id"], "Lab 1", 10)
+    url = f"/api/admin/activities/{lab['id']}/grades"
+
+    xlsx = xlsx_file(
+        "grades.xlsx",
+        make_xlsx(["Student ID", "Grade"], [["00125", 8], ["20259999", 5], ["20250124", 11]]),
+    )
+    preview = admin.post(f"{url}/preview", files=xlsx)
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
+    assert body["summary"] == {"total": 3, "add": 1, "update": 0, "invalid": 2}
+    assert body["rows"][0]["full_name"] == "Leading Zero"  # taken from the database
+    assert body["rows"][1]["full_name"] == ""
+    assert "not in the authorized" in body["rows"][1]["reason"]
+
+    commit = admin.post(f"{url}/commit", files=xlsx)
+    assert commit.status_code == 200, commit.text
+    assert (commit.json()["added"], commit.json()["skipped"]) == (1, 2)
+
+    commit = admin.post(
+        f"{url}/commit",
+        files=csv_file("grades.csv", make_csv("Student ID,Grade\r\n00125,9\r\n20250124,7.5\r\n")),
+    )
+    assert commit.status_code == 200, commit.text
+    assert (commit.json()["added"], commit.json()["updated"]) == (1, 1)
+
+    db = SessionLocal()
+    try:
+        grades = {g.student_id: g.grade for g in db.scalars(select(Grade)).all()}
+        assert grades == {"00125": Decimal("9.00"), "20250124": Decimal("7.50")}
+    finally:
+        db.close()
+
+    # Student ID and Grade are still required, and the message says the name is not.
+    response = admin.post(
+        f"{url}/preview",
+        files=csv_file("grades.csv", make_csv("Full Name,Grade\nAhmed Ali,5\n")),
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Missing required column(s): Student ID. "
+        "Expected columns: Student ID | Full Name (optional) | Grade."
+    )
+
+
+def test_student_import_still_requires_full_name(admin):
+    response = admin.post(
+        "/api/admin/students/import/preview",
+        files=csv_file("students.csv", make_csv("Student ID\n20250123\n")),
+    )
+    assert response.status_code == 400
+    assert "Missing required column(s): Full Name" in response.json()["detail"]
