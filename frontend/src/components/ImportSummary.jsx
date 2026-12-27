@@ -1,16 +1,16 @@
 const TONES = {
-  emerald: "border-emerald-100 bg-emerald-50/80 text-emerald-700",
-  brand: "border-brand-100 bg-brand-50/80 text-brand-700",
-  slate: "border-slate-200 bg-slate-50 text-slate-700",
-  red: "border-red-100 bg-red-50/80 text-red-700",
-  amber: "border-amber-100 bg-amber-50/80 text-amber-800",
+  emerald: "bg-brand-50 text-brand-600",
+  brand: "bg-brand-50 text-brand-600",
+  slate: "bg-slate-50 text-navy-900",
+  red: "bg-alert text-alert-ink",
+  amber: "bg-marker text-navy-900",
 };
 
 export function SummaryTile({ label, value, tone = "slate" }) {
   return (
-    <div className={`rounded-xl border px-3.5 py-3 ${TONES[tone] || TONES.slate}`}>
+    <div className={`rounded-xl px-4 py-3 ${TONES[tone] || TONES.slate}`}>
       <p className="font-display text-2xl font-bold leading-none tabular-nums">{value}</p>
-      <p className="mt-1.5 text-xs font-semibold">{label}</p>
+      <p className="mt-1.5 text-sm">{label}</p>
     </div>
   );
 }

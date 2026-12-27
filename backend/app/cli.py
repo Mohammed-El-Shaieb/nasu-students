@@ -2,6 +2,7 @@
 
 Usage:
     python -m app.cli create-admin --username admin [--reset-password]
+    python -m app.cli seed-demo        (local use only: sample accounts and grades)
 
 The password is read from the ADMIN_PASSWORD environment variable when set;
 otherwise you are prompted for it without echoing.
@@ -18,6 +19,7 @@ from app.database import SessionLocal
 from app.models import User, UserSession
 from app.security import hash_password
 from app.services.admins import create_admin, normalize_admin_username
+from app.services.demo import seed_demo
 
 
 def _read_password() -> str:
@@ -63,6 +65,18 @@ def command_create_admin(args: argparse.Namespace) -> int:
         db.close()
 
 
+def command_seed_demo(_: argparse.Namespace) -> int:
+    db = SessionLocal()
+    try:
+        print(seed_demo(db))
+        return 0
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        db.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="NASU Students administration commands")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -75,6 +89,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Reset the password if the admin already exists",
     )
     create.set_defaults(func=command_create_admin)
+
+    demo = subparsers.add_parser(
+        "seed-demo", help="Fill an empty local database with sample accounts and grades"
+    )
+    demo.set_defaults(func=command_seed_demo)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

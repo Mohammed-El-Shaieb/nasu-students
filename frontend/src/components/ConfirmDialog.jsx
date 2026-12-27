@@ -36,12 +36,7 @@ export default function ConfirmDialog({
         </>
       }
     >
-      <div className="flex gap-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <Trash2 size={18} />
-        </div>
-        <div className="pt-0.5 text-sm leading-relaxed text-slate-600">{children}</div>
-      </div>
+      <div className="leading-relaxed text-slate-600">{children}</div>
     </Modal>
   );
 }

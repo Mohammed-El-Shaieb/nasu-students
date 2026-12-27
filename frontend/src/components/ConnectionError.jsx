@@ -18,7 +18,7 @@ export default function ConnectionError() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6 py-12 text-center">
       <Wordmark />
       <div role="alert" className="mt-10 flex flex-col items-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-500">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-alert text-danger">
           <CircleAlert size={22} />
         </span>
         <h1 className="mt-4 font-display text-xl font-bold tracking-tight text-navy-900">

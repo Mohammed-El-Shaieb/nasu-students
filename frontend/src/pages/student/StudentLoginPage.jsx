@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, LockKeyhole } from "lucide-react";
 import AuthShell from "../../components/AuthShell.jsx";
+import BubbleSheet from "../../components/BubbleSheet.jsx";
 import { Alert, PasswordField, Spinner } from "../../components/FormControls.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { errorMessage } from "../../lib/format.js";
@@ -50,16 +50,11 @@ export default function StudentLoginPage() {
   };
 
   return (
-    <AuthShell audience="student">
+    <AuthShell aside={<BubbleSheet value={studentId.trim()} />}>
       <div className="animate-fade-up">
-        <span className="badge bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
-          Student portal
-        </span>
-        <h2 className="mt-4 font-display text-[2rem] font-bold leading-tight tracking-tight text-navy-900">
-          Welcome back
-        </h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-slate-500">
-          Sign in with your Student ID to view your grades.
+        <h1 className="page-title">See your grades</h1>
+        <p className="mt-4 text-slate-500">
+          Sign in with the Student ID your class administrator has on the list.
         </p>
 
         {loginDisabled ? (
@@ -128,7 +123,7 @@ export default function StudentLoginPage() {
 
           <button
             type="submit"
-            className="btn btn-primary w-full !py-3"
+            className="btn btn-primary w-full"
             disabled={submitting || loginDisabled}
           >
             {submitting ? (
@@ -139,34 +134,20 @@ export default function StudentLoginPage() {
             ) : (
               <>
                 Sign in
-                <ArrowRight size={17} />
               </>
             )}
           </button>
         </form>
 
-        <p className="mt-7 text-center text-sm text-slate-500">
+        <div className="mt-4 flex flex-col items-start">
           {registrationDisabled ? (
-            "New student registration is currently closed."
+            <p className="py-2.5 text-slate-500">New student registration is currently closed.</p>
           ) : (
-            <>
-              New to NASU Students?{" "}
-              <Link
-                to="/register"
-                className="font-semibold text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline"
-              >
-                Create your student account
-              </Link>
-            </>
+            <Link to="/register" className="text-link">
+              First time here? Create your account
+            </Link>
           )}
-        </p>
-
-        <div className="mt-8 border-t border-slate-100 pt-5 text-center">
-          <Link
-            to="/admin/login"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:text-navy-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
-          >
-            <LockKeyhole size={12} />
+          <Link to="/admin/login" className="text-link">
             Administrator sign in
           </Link>
         </div>

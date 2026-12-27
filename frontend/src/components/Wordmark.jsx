@@ -1,13 +1,11 @@
-export default function Wordmark({ variant = "dark", size = "md" }) {
-  const light = variant === "light";
-  const textSize = size === "sm" ? "text-[17px]" : "text-[19px]";
-
+export default function Wordmark({ variant = "dark" }) {
   return (
     <span
-      className={`select-none whitespace-nowrap font-display ${textSize} font-bold leading-none tracking-tight`}
+      className={`select-none whitespace-nowrap text-[22px] font-semibold leading-[44px] tracking-[-0.01em] ${
+        variant === "light" ? "text-white" : "text-brand-600"
+      }`}
     >
-      <span className={light ? "text-white" : "text-navy-900"}>NASU</span>{" "}
-      <span className={light ? "text-brand-300" : "text-brand-600"}>Students</span>
+      NASU Students
     </span>
   );
 }

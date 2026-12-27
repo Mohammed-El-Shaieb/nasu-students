@@ -79,11 +79,12 @@ export function AuthProvider({ children }) {
   );
 
   const registerStudent = useCallback(
-    async (studentId, password, confirmPassword) => {
+    async (studentId, registrationCode, password, confirmPassword) => {
       const data = await api("/auth/register", {
         method: "POST",
         body: {
           student_id: studentId,
+          registration_code: registrationCode,
           password,
           confirm_password: confirmPassword,
         },

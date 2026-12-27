@@ -35,7 +35,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
         toast.success("Student updated.");
       } else {
         await api("/admin/students", { method: "POST", body: payload });
-        toast.success("Student authorized to register.");
+        toast.success("Student added. Create a registration code so they can sign up.");
       }
       onSaved();
       onClose();
@@ -54,7 +54,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
       description={
         isEdit
           ? "Update the student's full name or Student ID."
-          : "Add a student to the authorized list so they can create an account."
+          : "Add a student to the authorized list. They also need a registration code to create an account."
       }
       footer={
         <>
@@ -113,7 +113,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
               if (errors.studentId) setErrors((current) => ({ ...current, studentId: undefined }));
               if (serverError) setServerError("");
             }}
-            className={`field-input font-mono ${errors.studentId ? "field-input-error" : ""}`}
+            className={`field-input ${errors.studentId ? "field-input-error" : ""}`}
             placeholder="e.g. 20250123"
             autoComplete="off"
             autoCapitalize="none"

@@ -1,0 +1,48 @@
+# Try the portal on your own computer with sample accounts and grades:
+#
+#   docker compose -f docker-compose.demo.yml up --build
+#
+# Then open http://localhost:8000. The sign-in details are printed on the first start and
+# listed in the README. They are public, so never use this file for a real site.
+# Start over with: docker compose -f docker-compose.demo.yml down -v
+
+name: nasu-students-demo
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: classgrades
+      POSTGRES_USER: classgrades
+      POSTGRES_PASSWORD: classgrades
+    volumes:
+      - demo-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U classgrades -d classgrades"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://classgrades:classgrades@db:5432/classgrades
+      ENVIRONMENT: development
+      COOKIE_SECURE: "false"
+    # Adding the sample data is refused once there is any data, which is fine on a restart.
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head &&
+        (python -m app.cli seed-demo || true) &&
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      # Only reachable from this computer.
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  demo-data:

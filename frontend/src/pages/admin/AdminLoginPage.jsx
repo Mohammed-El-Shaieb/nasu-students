@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import AuthShell from "../../components/AuthShell.jsx";
 import { Alert, PasswordField, Spinner } from "../../components/FormControls.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -47,16 +46,7 @@ export default function AdminLoginPage() {
   return (
     <AuthShell audience="admin">
       <div className="animate-fade-up">
-        <span className="badge bg-navy-900 text-white">
-          <ShieldCheck size={13} className="text-brand-300" />
-          Administrator access
-        </span>
-        <h2 className="mt-4 font-display text-[2rem] font-bold leading-tight tracking-tight text-navy-900">
-          Admin sign in
-        </h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-slate-500">
-          Sign in with the administrator account to manage students, subjects, and grades.
-        </p>
+        <h1 className="page-title !text-[2rem]">Administrator sign in</h1>
 
         {user?.role === "student" ? (
           <Alert className="mt-5" tone="warning">
@@ -123,7 +113,7 @@ export default function AdminLoginPage() {
             disabled={submitting}
           />
 
-          <button type="submit" className="btn btn-primary w-full !py-3" disabled={submitting}>
+          <button type="submit" className="btn btn-primary w-full" disabled={submitting}>
             {submitting ? (
               <>
                 <Spinner size={16} />
@@ -131,22 +121,15 @@ export default function AdminLoginPage() {
               </>
             ) : (
               <>
-                Sign in to admin
-                <ArrowRight size={17} />
+                Sign in
               </>
             )}
           </button>
         </form>
 
-        <div className="mt-8 border-t border-slate-100 pt-5 text-center">
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-slate-500 transition hover:text-navy-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
-          >
-            <ArrowLeft size={15} />
-            Student sign in
-          </Link>
-        </div>
+        <Link to="/login" className="text-link mt-4">
+          Student sign in
+        </Link>
       </div>
     </AuthShell>
   );

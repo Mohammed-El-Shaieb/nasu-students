@@ -9,16 +9,15 @@ import { api } from "../../lib/api.js";
 import { errorMessage, pluralize } from "../../lib/format.js";
 
 const STATUS_STYLES = {
-  new: { label: "Will import", className: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10" },
-  existing: { label: "Will skip", className: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/10" },
-  invalid: { label: "Invalid", className: "bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/10" },
+  new: { label: "Will import", className: "chip-calm" },
+  existing: { label: "Will skip", className: "bg-slate-50 text-slate-500" },
+  invalid: { label: "Invalid", className: "chip-problem" },
 };
 
 function StatusBadge({ status }) {
   const style = STATUS_STYLES[status] || STATUS_STYLES.invalid;
   return (
-    <span className={`badge whitespace-nowrap ${style.className}`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+    <span className={`chip whitespace-nowrap ${style.className}`}>
       {style.label}
     </span>
   );
@@ -149,10 +148,10 @@ export default function ImportStudentsModal({ onClose, onImported }) {
               Expected columns
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              <code className="rounded-md bg-white px-2 py-1 font-mono text-[11px] font-medium text-navy-900 ring-1 ring-slate-200">
+              <code className="rounded-md bg-white px-2 py-1 text-sm font-medium text-navy-900 ring-1 ring-slate-200">
                 Student ID
               </code>
-              <code className="rounded-md bg-white px-2 py-1 font-mono text-[11px] font-medium text-navy-900 ring-1 ring-slate-200">
+              <code className="rounded-md bg-white px-2 py-1 text-sm font-medium text-navy-900 ring-1 ring-slate-200">
                 Full Name
               </code>
             </div>
@@ -211,12 +210,12 @@ export default function ImportStudentsModal({ onClose, onImported }) {
                   {preview.rows.map((row) => (
                     <tr
                       key={row.row_number}
-                      className={row.status === "invalid" ? "bg-red-50/30" : undefined}
+                      className={row.status === "invalid" ? "bg-alert/40" : undefined}
                     >
                       <td className="px-3 py-2.5 align-top text-xs tabular-nums text-slate-500">
                         {row.row_number}
                       </td>
-                      <td className="px-3 py-2.5 align-top font-mono text-xs font-medium text-navy-900">
+                      <td className="px-3 py-2.5 align-top text-sm font-medium text-navy-900">
                         {row.student_id || <span className="font-sans italic text-slate-500">Missing</span>}
                       </td>
                       <td className="px-3 py-2.5 align-top text-slate-700">
@@ -227,7 +226,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
                       </td>
                       <td
                         className={`px-3 py-2.5 align-top text-xs leading-relaxed ${
-                          row.status === "invalid" ? "text-red-600" : "text-slate-500"
+                          row.status === "invalid" ? "text-alert-ink" : "text-slate-500"
                         }`}
                       >
                         {row.reason || "Ready to import"}
@@ -245,7 +244,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
         <div className="py-2 text-center">
           <span
             className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${
-              result.imported > 0 ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"
+              result.imported > 0 ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-500"
             }`}
           >
             {result.imported > 0 ? <CheckCircle2 size={28} /> : <Info size={28} />}
@@ -257,7 +256,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
             {result.imported > 0
-              ? "Imported students are now authorized to register with their Student ID."
+              ? "Next, use Registration codes on the Students page to create the codes they need to register."
               : "Every valid Student ID in this file was already on the authorized list."}
           </p>
 

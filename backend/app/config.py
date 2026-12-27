@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     session_idle_minutes: int = 30
     session_absolute_hours: int = 12
     max_upload_mb: int = 5
+    registration_code_days: int = Field(default=14, ge=1, le=365)
 
     # Optional bootstrap admin. Used only when no admin account exists yet.
     admin_username: str | None = None

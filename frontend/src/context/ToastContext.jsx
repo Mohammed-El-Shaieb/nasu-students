@@ -6,13 +6,13 @@ const ToastContext = createContext(null);
 const TONES = {
   success: {
     icon: CheckCircle2,
-    iconClass: "text-emerald-600",
-    iconWrap: "bg-emerald-50",
+    iconClass: "text-brand-600",
+    iconWrap: "bg-brand-50",
   },
   error: {
     icon: CircleAlert,
-    iconClass: "text-red-600",
-    iconWrap: "bg-red-50",
+    iconClass: "text-danger",
+    iconWrap: "bg-alert",
   },
   info: {
     icon: Info,

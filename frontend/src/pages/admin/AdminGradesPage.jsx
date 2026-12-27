@@ -1,47 +1,110 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  BookOpen,
-  CircleAlert,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
+import EmptyState from "../../components/EmptyState.jsx";
+import LoadError from "../../components/LoadError.jsx";
+import ActivityFormModal from "../../components/admin/ActivityFormModal.jsx";
 import SubjectFormModal from "../../components/admin/SubjectFormModal.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
-import { errorMessage, formatDate, pluralize } from "../../lib/format.js";
+import { errorMessage, formatNumber, pluralize } from "../../lib/format.js";
 
-function CardsSkeleton() {
+function LoadingBlocks({ label }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Loading subjects">
-      {[0, 1, 2].map((item) => (
-        <div key={item} className="card p-5">
-          <div className="skeleton h-11 w-11 rounded-xl" />
-          <div className="skeleton mt-4 h-5 w-2/3" />
-          <div className="skeleton mt-2.5 h-4 w-1/3" />
-          <div className="mt-5 border-t border-slate-100 pt-4">
-            <div className="skeleton h-4 w-full" />
-          </div>
-        </div>
-      ))}
+    <div role="status" aria-label={label} className="space-y-3">
+      <div className="skeleton h-14" />
+      <div className="skeleton h-14" />
+      <div className="skeleton h-14" />
     </div>
   );
 }
 
+function ActivitiesTable({ subject, onEdit, onDelete }) {
+  return (
+    // On a phone each row stacks, so the actions stay in view.
+    <table className="data-table block md:table">
+      <thead className="hidden md:table-header-group">
+        <tr>
+          <th scope="col">Activity</th>
+          <th scope="col">Out of</th>
+          <th scope="col">Grades</th>
+          <th scope="col" className="text-right">
+            Actions
+          </th>
+        </tr>
+      </thead>
+      <tbody className="block md:table-row-group">
+        {subject.activities.map((activity) => {
+          const name = activity.activity_name;
+          const hasGrades = activity.grades_count > 0;
+          return (
+            <tr key={activity.id} className="block border-b border-slate-200 py-3 md:table-row">
+              <th
+                scope="row"
+                className="block !border-b-0 !px-0 !py-0 md:table-cell md:!border-b md:!px-4 md:!py-3"
+              >
+                <span className="wrap-anywhere font-medium">{name}</span>
+              </th>
+              <td className="block !border-b-0 !px-0 !py-0 md:table-cell md:!border-b md:!px-4 md:!py-3">
+                <span className="md:hidden">Out of </span>
+                {formatNumber(activity.max_grade)}
+              </td>
+              <td className="block !border-b-0 !px-0 !py-1.5 md:table-cell md:!border-b md:!px-4 md:!py-3">
+                <span
+                  className={`chip whitespace-nowrap ${hasGrades ? "chip-calm" : "chip-attention"}`}
+                >
+                  {hasGrades ? `${activity.grades_count} published` : "None yet"}
+                </span>
+              </td>
+              <td className="block !border-b-0 !px-0 !py-0 md:table-cell md:!border-b md:!px-4 md:!py-3">
+                <div className="flex flex-wrap items-center gap-0.5 md:-mr-2.5 md:flex-nowrap md:justify-end">
+                  <Link
+                    to={`/admin/grades/subjects/${subject.id}/activities/${activity.id}/upload`}
+                    className="btn btn-secondary btn-sm whitespace-nowrap !font-medium"
+                    aria-label={`${hasGrades ? "Update" : "Upload"} grades for ${name}`}
+                  >
+                    {hasGrades ? "Update grades" : "Upload grades"}
+                  </Link>
+                  <button
+                    type="button"
+                    className="text-action"
+                    onClick={() => onEdit(activity)}
+                    aria-label={`Edit ${name}`}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="text-action text-action-danger"
+                    onClick={() => onDelete(activity)}
+                    aria-label={`Delete ${name}`}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export default function AdminGradesPage() {
+  const { subjectId } = useParams();
+  const navigate = useNavigate();
   const toast = useToast();
 
   const [subjects, setSubjects] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [subjectsError, setSubjectsError] = useState("");
+  const [subject, setSubject] = useState(null);
+  const [subjectError, setSubjectError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [formState, setFormState] = useState(null); // { subject: object | null }
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [subjectForm, setSubjectForm] = useState(null); // { subject: object | null }
+  const [activityForm, setActivityForm] = useState(null); // { activity: object | null }
+  const [deleteTarget, setDeleteTarget] = useState(null); // { kind: "subject" | "activity", item }
   const [deleting, setDeleting] = useState(false);
   const headingRef = useRef(null);
 
@@ -49,33 +112,51 @@ export default function AdminGradesPage() {
 
   useEffect(() => {
     let active = true;
-    setError("");
-    setLoading(true);
+    setSubjectsError("");
     api("/admin/subjects")
       .then((data) => {
-        if (!active) return;
-        setSubjects(data);
-        setLoading(false);
+        if (active) setSubjects(data);
       })
       .catch((requestError) => {
-        if (!active) return;
-        setError(errorMessage(requestError));
-        setLoading(false);
+        if (active) setSubjectsError(errorMessage(requestError));
       });
     return () => {
       active = false;
     };
   }, [reloadKey]);
 
+  useEffect(() => {
+    if (!subjectId) return undefined;
+    let active = true;
+    setSubjectError(null);
+    api(`/admin/subjects/${subjectId}`)
+      .then((data) => {
+        if (active) setSubject(data);
+      })
+      .catch((requestError) => {
+        if (active) setSubjectError(requestError);
+      });
+    return () => {
+      active = false;
+    };
+  }, [subjectId, reloadKey]);
+
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    const { kind, item } = deleteTarget;
     setDeleting(true);
     try {
-      await api(`/admin/subjects/${deleteTarget.id}`, { method: "DELETE" });
-      toast.success("Subject deleted.");
+      if (kind === "subject") {
+        await api(`/admin/subjects/${item.id}`, { method: "DELETE" });
+        toast.success("Subject deleted.");
+        setSubjects((current) => current.filter((entry) => entry.id !== item.id));
+        navigate("/admin/grades", { replace: true });
+      } else {
+        await api(`/admin/activities/${item.id}`, { method: "DELETE" });
+        toast.success("Activity deleted.");
+        reload();
+      }
       setDeleteTarget(null);
-      reload();
-      // The row that opened the dialog is about to disappear, so give focus a place to land.
+      // The control that opened the dialog is about to disappear, so give focus a place to land.
       headingRef.current?.focus({ preventScroll: true });
     } catch (requestError) {
       toast.error(errorMessage(requestError));
@@ -84,153 +165,163 @@ export default function AdminGradesPage() {
     }
   };
 
-  const retry = () => {
-    setSubjects(null);
-    reload();
-  };
+  if (!subjectId && subjects?.length > 0) {
+    return <Navigate to={`/admin/grades/subjects/${subjects[0].id}`} replace />;
+  }
 
-  const showSkeleton = subjects === null && loading && !error;
+  // While another subject loads, don't show the previous one under the new selection.
+  const current = subject && String(subject.id) === subjectId ? subject : null;
 
-  return (
-    <div className="animate-fade-up">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow text-brand-600">Grades management</p>
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="mt-1.5 font-display text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.75rem] outline-none"
-          >
-            Grades
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-500">
-            Manage subjects, graded activities, and Excel grade uploads.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setFormState({ subject: null })}
-          >
-            <Plus size={17} />
-            New Subject
-          </button>
-        </div>
-      </div>
+  const newSubjectButton = (className, label) => (
+    <button type="button" className={className} onClick={() => setSubjectForm({ subject: null })}>
+      {label}
+    </button>
+  );
+  const addActivityButton = (
+    <button
+      type="button"
+      className="btn btn-primary"
+      onClick={() => setActivityForm({ activity: null })}
+    >
+      Add activity
+    </button>
+  );
 
-      <div className="mt-7 flex items-center justify-between gap-3">
-        <h2 className="font-display text-base font-bold tracking-tight text-navy-900">Subjects</h2>
-        {subjects !== null && !error ? (
-          <span className="text-xs font-medium text-slate-500">
-            {pluralize(subjects.length, "subject")}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-3">
-        {error ? (
-          <div className="card flex flex-col items-center px-6 py-14 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-500">
-              <CircleAlert size={22} />
-            </span>
-            <h3 className="mt-4 font-display text-base font-bold text-navy-900">
-              Couldn&apos;t load subjects
-            </h3>
-            <p className="mt-1.5 max-w-sm text-sm text-slate-500">{error}</p>
-            <button type="button" className="btn btn-secondary btn-sm mt-5" onClick={retry}>
-              <RefreshCw size={14} />
-              Try again
-            </button>
+  let content;
+  if (subjectsError) {
+    content = (
+      <LoadError title="Couldn't load subjects" message={subjectsError} onRetry={reload} />
+    );
+  } else if (subjects === null) {
+    content = <LoadingBlocks label="Loading subjects" />;
+  } else if (!subjectId) {
+    content = (
+      <>
+        <h1 ref={headingRef} tabIndex={-1} className="page-title mb-8">
+          Grades
+        </h1>
+        <EmptyState
+          title="No subjects yet"
+          action={newSubjectButton("btn btn-primary", "New subject")}
+        >
+          Create a subject, add its activities, then upload their grades from an Excel or CSV file.
+        </EmptyState>
+      </>
+    );
+  } else {
+    content = (
+      <div className="flex flex-col items-start gap-x-12 gap-y-8 lg:flex-row">
+        <aside className="w-full shrink-0 bg-brand-50 p-5 lg:w-[270px]">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-xl font-semibold">Subjects</h2>
+            {newSubjectButton("text-action whitespace-nowrap", "New subject")}
           </div>
-        ) : showSkeleton ? (
-          <CardsSkeleton />
-        ) : subjects !== null && subjects.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-              <BookOpen size={22} />
-            </span>
-            <h3 className="mt-4 font-display text-base font-bold text-navy-900">No subjects yet</h3>
-            <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500">
-              Create a subject to start adding graded activities and uploading grades from Excel.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm mt-5"
-              onClick={() => setFormState({ subject: null })}
-            >
-              <Plus size={15} />
-              New Subject
-            </button>
-          </div>
-        ) : subjects !== null ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {subjects.map((subject, index) => (
-              <article
-                key={subject.id}
-                style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
-                className="card group flex animate-fade-up flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card-hover"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100">
-                    <BookOpen size={20} />
-                  </span>
-                  <div className="flex items-center gap-0.5">
+          <nav aria-label="Subjects" className="flex flex-col gap-1">
+            {subjects.map((entry) => {
+              const selected = String(entry.id) === subjectId;
+              return (
+                <Link
+                  key={entry.id}
+                  to={`/admin/grades/subjects/${entry.id}`}
+                  aria-current={selected ? "page" : undefined}
+                  className={`wrap-anywhere flex min-h-[52px] items-center rounded-[10px] px-3.5 py-2.5 font-medium leading-snug focus:outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-navy-900 ${
+                    selected ? "bg-brand-600 text-white" : "hover:bg-brand-100"
+                  }`}
+                >
+                  {entry.subject_name}
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <section className="w-full min-w-0 flex-1">
+          {subjectError ? (
+            subjectError.status === 404 ? (
+              <EmptyState title="Subject not found">
+                It may have been deleted. Choose another one from the list.
+              </EmptyState>
+            ) : (
+              <LoadError
+                title="Couldn't load this subject"
+                message={errorMessage(subjectError)}
+                onRetry={reload}
+              />
+            )
+          ) : !current ? (
+            <LoadingBlocks label="Loading activities" />
+          ) : (
+            <>
+              <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <h1
+                    ref={headingRef}
+                    tabIndex={-1}
+                    className="page-title wrap-anywhere !text-[1.75rem] sm:!text-[2.2rem]"
+                  >
+                    {current.subject_name}
+                  </h1>
+                  <div className="-ml-2.5 mt-1 flex flex-wrap gap-1">
                     <button
                       type="button"
-                      className="icon-button"
-                      onClick={() => setFormState({ subject })}
-                      aria-label={`Edit ${subject.subject_name}`}
-                      title="Edit subject"
+                      className="text-action"
+                      onClick={() => setSubjectForm({ subject: current })}
                     >
-                      <Pencil size={16} />
+                      Rename subject
                     </button>
                     <button
                       type="button"
-                      className="icon-button icon-button-danger"
-                      onClick={() => setDeleteTarget(subject)}
-                      aria-label={`Delete ${subject.subject_name}`}
-                      title="Delete subject"
+                      className="text-action text-action-danger"
+                      onClick={() => setDeleteTarget({ kind: "subject", item: current })}
                     >
-                      <Trash2 size={16} />
+                      Delete subject
                     </button>
                   </div>
                 </div>
+                {current.activities.length > 0 ? addActivityButton : null}
+              </div>
 
-                <Link
-                  to={`/admin/grades/subjects/${subject.id}`}
-                  className="mt-4 rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
-                >
-                  <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-navy-900 transition group-hover:text-brand-700">
-                    {subject.subject_name}
-                  </h3>
-                </Link>
-                <p className="mt-1 text-sm font-medium text-slate-500">
-                  {pluralize(subject.activity_count, "graded activity", "graded activities")}
-                </p>
-
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                  <span className="text-xs text-slate-500">
-                    Created {formatDate(subject.created_at)}
-                  </span>
-                  <Link
-                    to={`/admin/grades/subjects/${subject.id}`}
-                    className="inline-flex items-center gap-1 rounded-lg text-sm font-semibold text-brand-600 transition hover:text-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
-                  >
-                    Manage activities
-                    <ArrowRight size={15} />
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : null}
+              {current.activities.length === 0 ? (
+                <EmptyState title="No activities in this subject" action={addActivityButton}>
+                  Add the first one, then upload its grades from an Excel or CSV file.
+                </EmptyState>
+              ) : (
+                <>
+                  <ActivitiesTable
+                    subject={current}
+                    onEdit={(activity) => setActivityForm({ activity })}
+                    onDelete={(item) => setDeleteTarget({ kind: "activity", item })}
+                  />
+                  <p className="mt-5 max-w-[64ch] text-slate-500">
+                    Use one file per activity. Uploading again updates grades and keeps anyone who
+                    isn&apos;t in the new file.
+                  </p>
+                </>
+              )}
+            </>
+          )}
+        </section>
       </div>
+    );
+  }
 
-      {formState ? (
+  return (
+    <>
+      {content}
+
+      {subjectForm ? (
         <SubjectFormModal
-          subject={formState.subject}
-          onClose={() => setFormState(null)}
+          subject={subjectForm.subject}
+          onClose={() => setSubjectForm(null)}
+          onSaved={reload}
+        />
+      ) : null}
+
+      {activityForm && current ? (
+        <ActivityFormModal
+          subjectId={current.id}
+          activity={activityForm.activity}
+          onClose={() => setActivityForm(null)}
           onSaved={reload}
         />
       ) : null}
@@ -241,18 +332,30 @@ export default function AdminGradesPage() {
           onClose={() => !deleting && setDeleteTarget(null)}
           onConfirm={handleDelete}
           loading={deleting}
-          title="Delete subject?"
-          confirmLabel="Delete subject"
+          title={deleteTarget.kind === "subject" ? "Delete subject?" : "Delete activity?"}
+          confirmLabel={deleteTarget.kind === "subject" ? "Delete subject" : "Delete activity"}
         >
-          <p>
-            This permanently deletes{" "}
-            <strong className="font-semibold text-navy-900">{deleteTarget.subject_name}</strong>
-            , its {pluralize(deleteTarget.activity_count, "graded activity", "graded activities")},
-            and every uploaded grade recorded under it.
-          </p>
+          {deleteTarget.kind === "subject" ? (
+            <p>
+              This permanently deletes{" "}
+              <strong className="font-semibold text-navy-900">
+                {deleteTarget.item.subject_name}
+              </strong>
+              , its {pluralize(deleteTarget.item.activities.length, "activity", "activities")}, and
+              every grade in it.
+            </p>
+          ) : (
+            <p>
+              This permanently deletes{" "}
+              <strong className="font-semibold text-navy-900">
+                {deleteTarget.item.activity_name}
+              </strong>{" "}
+              and {pluralize(deleteTarget.item.grades_count, "published grade")}.
+            </p>
+          )}
           <p className="mt-2">This cannot be undone.</p>
         </ConfirmDialog>
       ) : null}
-    </div>
+    </>
   );
 }

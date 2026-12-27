@@ -49,13 +49,13 @@ export default function Modal({
         aria-labelledby={titleId}
         className={`relative z-10 flex outline-none max-h-[92vh] w-full animate-scale-in flex-col overflow-hidden rounded-t-2xl bg-white shadow-modal sm:rounded-2xl ${size}`}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6 sm:py-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-6">
           <div className="min-w-0">
-            <h2 id={titleId} className="font-display text-lg font-bold text-navy-900">
+            <h2 id={titleId} className="text-[21px] font-semibold leading-snug text-navy-900">
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-sm leading-relaxed text-slate-500">{description}</p>
+              <p className="mt-1 text-[15px] leading-relaxed text-slate-500">{description}</p>
             ) : null}
           </div>
           <button
@@ -72,7 +72,7 @@ export default function Modal({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
 
         {footer ? (
-          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <div className="flex shrink-0 flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             {footer}
           </div>
         ) : null}

@@ -19,11 +19,10 @@ import AdminLayout from "./layouts/AdminLayout.jsx";
 import StudentLoginPage from "./pages/student/StudentLoginPage.jsx";
 import RegisterPage from "./pages/student/RegisterPage.jsx";
 import StudentDashboardPage from "./pages/student/StudentDashboardPage.jsx";
-import SubjectPage from "./pages/student/SubjectPage.jsx";
 import AdminLoginPage from "./pages/admin/AdminLoginPage.jsx";
 import AdminStudentsPage from "./pages/admin/AdminStudentsPage.jsx";
 import AdminGradesPage from "./pages/admin/AdminGradesPage.jsx";
-import AdminSubjectPage from "./pages/admin/AdminSubjectPage.jsx";
+import AdminUploadGradesPage from "./pages/admin/AdminUploadGradesPage.jsx";
 import AdminSettingsPage from "./pages/admin/AdminSettingsPage.jsx";
 
 function homeFor(user) {
@@ -98,7 +97,7 @@ export default function App() {
               <Route element={<RequireRole role="student" />}>
                 <Route element={<StudentLayout />}>
                   <Route path="/dashboard" element={<StudentDashboardPage />} />
-                  <Route path="/subjects/:subjectId" element={<SubjectPage />} />
+                  <Route path="/subjects/:subjectId" element={<Navigate to="/dashboard" replace />} />
                 </Route>
               </Route>
 
@@ -107,7 +106,11 @@ export default function App() {
                   <Route index element={<Navigate to="/admin/students" replace />} />
                   <Route path="students" element={<AdminStudentsPage />} />
                   <Route path="grades" element={<AdminGradesPage />} />
-                  <Route path="grades/subjects/:subjectId" element={<AdminSubjectPage />} />
+                  <Route path="grades/subjects/:subjectId" element={<AdminGradesPage />} />
+                  <Route
+                    path="grades/subjects/:subjectId/activities/:activityId/upload"
+                    element={<AdminUploadGradesPage />}
+                  />
                   <Route path="settings" element={<AdminSettingsPage />} />
                 </Route>
               </Route>

@@ -183,3 +183,33 @@ def test_student_loses_access_immediately_when_removed(admin):
         assert db.scalar(select(func.count(Grade.id))) == 0
     finally:
         db.close()
+
+
+def test_grades_page_lists_every_subject_with_only_own_grades(admin):
+    add_student(admin, "20250123", "Mohamed Mostafa Ahmed")
+    add_student(admin, "20250124", "Ahmed Ali")
+    dbms = make_subject(admin, "DBMS")
+    oop = make_subject(admin, "OOP")
+    lab = make_activity(admin, dbms["id"], "Lab 1", 10)
+    quiz = make_activity(admin, dbms["id"], "Quiz 1", 15)
+    upload_grades(admin, lab["id"], [["20250123", "Mohamed", 8], ["20250124", "Ahmed", 9]])
+    upload_grades(admin, quiz["id"], [["20250124", "Ahmed", 14]])
+
+    student = new_client()
+    assert register_student(student, "20250123").status_code == 201
+    response = student.get("/api/student/grades", params={"student_id": "20250124"})
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "id": dbms["id"],
+            "subject_name": "DBMS",
+            "activities": [
+                {"id": lab["id"], "activity_name": "Lab 1", "max_grade": 10.0, "grade": 8.0},
+                {"id": quiz["id"], "activity_name": "Quiz 1", "max_grade": 15.0, "grade": None},
+            ],
+        },
+        {"id": oop["id"], "subject_name": "OOP", "activities": []},
+    ]
+
+    assert new_client().get("/api/student/grades").status_code == 401
+    assert admin.get("/api/student/grades").status_code == 403
