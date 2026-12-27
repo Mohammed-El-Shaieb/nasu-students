@@ -280,7 +280,7 @@ export default function AdminSubjectPage() {
                       <div className="flex flex-col items-end gap-1.5 @min-[800px]:flex-row @min-[800px]:items-center @min-[800px]:justify-end">
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-200 hover:bg-brand-100 focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-600 focus-visible:ring-4 focus-visible:ring-brand-500/15"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-200 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-600 focus-visible:ring-4 focus-visible:ring-brand-500/15"
                           onClick={() => setUploadActivity(activity)}
                         >
                           <Upload size={13} />
