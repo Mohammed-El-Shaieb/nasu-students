@@ -40,6 +40,8 @@ _GRADE_COLUMNS = {
     "full_name": ("Full Name", ("full name", "fullname", "name")),
     "grade": ("Grade", ("grade", "mark", "score")),
 }
+# Grades are matched by Student ID only; the name is just shown in the preview.
+_GRADE_OPTIONAL_COLUMNS = frozenset({"full_name"})
 
 
 class SpreadsheetError(ValueError):
@@ -55,6 +57,7 @@ def _read_table(
     filename: str | None,
     data: bytes,
     columns_spec: dict[str, tuple[str, tuple[str, ...]]],
+    optional: frozenset[str] = frozenset(),
 ) -> list[dict[str, object]]:
     ext = os.path.splitext(filename or "")[1].lower()
     if ext not in ALLOWED_EXTENSIONS:
@@ -124,10 +127,14 @@ def _read_table(
                 selected[field] = lookup[alias]
                 break
         else:
-            missing.append(display)
+            if field not in optional:
+                missing.append(display)
 
     if missing:
-        expected = " | ".join(display for display, _ in columns_spec.values())
+        expected = " | ".join(
+            f"{display} (optional)" if field in optional else display
+            for field, (display, _) in columns_spec.items()
+        )
         raise SpreadsheetError(
             f"Missing required column(s): {', '.join(missing)}. "
             f"Expected columns: {expected}."
@@ -279,7 +286,7 @@ def _parse_grade(raw: object, max_grade: Decimal) -> tuple[Decimal | None, str |
 def _build_grade_rows(
     db: Session, activity: Activity, filename: str | None, data: bytes
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
-    raw_rows = _read_table(filename, data, _GRADE_COLUMNS)
+    raw_rows = _read_table(filename, data, _GRADE_COLUMNS, _GRADE_OPTIONAL_COLUMNS)
 
     students = {
         student.student_id: student.full_name
@@ -300,7 +307,7 @@ def _build_grade_rows(
     for raw in raw_rows:
         row_number = int(raw["row_number"])
         raw_id = str(raw["student_id"])
-        uploaded_name = normalize_full_name(str(raw["full_name"]))
+        uploaded_name = normalize_full_name(str(raw.get("full_name", "")))
         raw_grade = str(raw["grade"])
         row: dict[str, object] = {
             "row_number": row_number,

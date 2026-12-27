@@ -8,7 +8,7 @@ import { errorMessage } from "../../lib/format.js";
 import { usePortalStatus } from "../../lib/usePortalStatus.js";
 
 export default function StudentLoginPage() {
-  const { user, loginStudent } = useAuth();
+  const { user, sessionExpired, loginStudent } = useAuth();
   const navigate = useNavigate();
   const portal = usePortalStatus();
   const loginDisabled = portal.loaded && !portal.student_login_enabled;
@@ -65,6 +65,12 @@ export default function StudentLoginPage() {
         {loginDisabled ? (
           <Alert className="mt-6" tone="warning">
             Student sign-in is currently disabled by the administrator. Please try again later.
+          </Alert>
+        ) : null}
+
+        {!loginDisabled && sessionExpired && !serverError ? (
+          <Alert className="mt-6" tone="warning">
+            Your session has expired. Please sign in again.
           </Alert>
         ) : null}
 

@@ -7,7 +7,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { errorMessage } from "../../lib/format.js";
 
 export default function AdminLoginPage() {
-  const { user, loginAdmin } = useAuth();
+  const { user, sessionExpired, loginAdmin } = useAuth();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState("");
@@ -62,6 +62,12 @@ export default function AdminLoginPage() {
           <Alert className="mt-5" tone="warning">
             You are currently signed in as a student. Signing in here will switch to an
             administrator session.
+          </Alert>
+        ) : null}
+
+        {sessionExpired && !serverError ? (
+          <Alert className="mt-5" tone="warning">
+            Your session has expired. Please sign in again.
           </Alert>
         ) : null}
 
