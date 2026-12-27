@@ -8,6 +8,10 @@ Excel/CSV files. The app uses a plain text wordmark (**NASU Students**) with no 
 Built with **React + Tailwind CSS + Vite** on the frontend and **FastAPI + SQLAlchemy 2 +
 PostgreSQL** on the backend.
 
+- **Source code:** https://github.com/Mohammed-El-Shaieb/nasu-students
+- **Live site (Railway):** https://nasu-students-production.up.railway.app
+  (admin sign-in: `/admin/login`; student sign-in: `/login`)
+
 ---
 
 ## Features
@@ -331,7 +335,28 @@ reverse proxy (Caddy, Nginx, Traefik) and set `COOKIE_SECURE=true`.
 Render supplies `DATABASE_URL` as `postgresql://…`; the app automatically converts it to the
 psycopg 3 driver URL.
 
-### Option C — Any container platform (Fly.io, Railway, Azure Container Apps, ECS, …)
+### Option C — Railway (currently used for the live site)
+
+The live deployment runs on Railway with a managed PostgreSQL 18 service in the same project:
+
+```bash
+railway login
+railway init --name nasu-students
+railway add --database postgres
+railway add --service nasu-students
+railway variable set --service nasu-students --skip-deploys \
+  'DATABASE_URL=${{Postgres.DATABASE_URL}}' \
+  ENVIRONMENT=production COOKIE_SECURE=true \
+  SESSION_COOKIE_NAME=classgrades_session SESSION_IDLE_MINUTES=30 \
+  MAX_UPLOAD_MB=5 ADMIN_USERNAME=admin ADMIN_PASSWORD='<strong-password>'
+railway up --service nasu-students --ci
+railway domain --service nasu-students
+```
+
+On boot the container runs `alembic upgrade head`, then FastAPI serves the API and the built
+frontend. Remove `ADMIN_PASSWORD` from the service after the first deploy.
+
+### Option D — Any container platform (Fly.io, Azure Container Apps, ECS, …)
 
 - Build with the included `Dockerfile` (context: `classgrades/`).
 - Provide `DATABASE_URL` (any `postgresql://` URL with the psycopg driver override handled),
