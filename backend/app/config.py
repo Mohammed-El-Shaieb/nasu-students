@@ -34,6 +34,12 @@ class Settings(BaseSettings):
 
     frontend_dist: str | None = None
 
+    # Header in which the hosting proxy puts the client's address. Set it only when the
+    # proxy overwrites that header, otherwise clients could choose their own address.
+    client_ip_header: str | None = None
+    # Provided by Railway to every deployment.
+    railway_environment_id: str | None = None
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, value: str) -> str:
@@ -48,6 +54,13 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() == "production"
+
+    @property
+    def trusted_client_ip_header(self) -> str | None:
+        if self.client_ip_header:
+            return self.client_ip_header.strip()
+        # Railway's edge overwrites X-Real-IP on every public request.
+        return "X-Real-IP" if self.railway_environment_id else None
 
     @property
     def frontend_dist_path(self) -> Path:

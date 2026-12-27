@@ -9,7 +9,7 @@ from app.deps import require_admin, require_admin_write
 from app.models import Student, User, UserSession
 from app.schemas import StudentIn, StudentPasswordIn
 from app.security import hash_password
-from app.services.login_throttle import clear_attempts
+from app.services.login_throttle import clear_account
 from app.services.spreadsheets import (
     SpreadsheetError,
     commit_students,
@@ -200,7 +200,7 @@ def set_student_password(
             status_code=status.HTTP_409_CONFLICT,
             detail="This student just registered. Please try again.",
         ) from None
-    clear_attempts("student", student.student_id)
+    clear_account("student", student.student_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -35,6 +35,8 @@ services:
       DATABASE_URL: postgresql+psycopg://classgrades:${POSTGRES_PASSWORD:-classgrades-local-dev}@db:5432/classgrades
       ENVIRONMENT: production
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Behind a reverse proxy, name the header it overwrites with the client's address.
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
       SESSION_COOKIE_NAME: classgrades_session
       SESSION_IDLE_MINUTES: "30"
       SESSION_ABSOLUTE_HOURS: "12"

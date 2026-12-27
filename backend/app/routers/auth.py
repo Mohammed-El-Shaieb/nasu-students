@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.client_ip import client_ip
 from app.config import settings
 from app.database import get_db
 from app.deps import get_session_ctx
@@ -87,7 +88,8 @@ def login_student(
             detail="Student sign-in is currently disabled by the administrator.",
         )
 
-    register_attempt("student", payload.student_id)
+    client = client_ip(request)
+    register_attempt("student", payload.student_id, client)
     user = db.scalar(
         select(User).where(
             User.role == "student", User.student_id == payload.student_id
@@ -112,7 +114,7 @@ def login_student(
             detail="Invalid Student ID or password.",
         )
 
-    clear_attempts("student", payload.student_id)
+    clear_attempts("student", payload.student_id, client)
     csrf_token = start_session(db, user, request, response)
     return {**_student_user_payload(user, student), "csrf_token": csrf_token}
 
@@ -124,7 +126,8 @@ def login_admin(
     response: Response,
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    register_attempt("admin", payload.username)
+    client = client_ip(request)
+    register_attempt("admin", payload.username, client)
     user = db.scalar(
         select(User).where(User.role == "admin", User.username == payload.username)
     )
@@ -140,7 +143,7 @@ def login_admin(
             detail="Invalid username or password.",
         )
 
-    clear_attempts("admin", payload.username)
+    clear_attempts("admin", payload.username, client)
     csrf_token = start_session(db, user, request, response)
     return {"role": "admin", "username": user.username, "csrf_token": csrf_token}
 

@@ -69,8 +69,10 @@ PostgreSQL** on the backend.
   responses and must be sent in the `X-CSRF-Token` header on every authenticated mutating request
   (including multipart uploads). Tokens are kept in memory only — no `localStorage` as a source of
   truth.
-- **Sign-in throttling**: 10 attempts per account per 15 minutes, then `429`. A successful sign-in or
-  an admin password change clears it. Counters are in memory, so keep the app on a single process.
+- **Sign-in throttling**: 10 attempts per account from one client address per 15 minutes, then
+  `429`. Other addresses are unaffected, so a stranger cannot lock a user out from elsewhere. A
+  successful sign-in or an admin password change clears it. Counters are in memory, so keep the app
+  on a single process.
 - Request bodies over the upload limit are rejected with `413` before being stored.
 - Cache-Control: `no-store` on API responses, plus baseline security headers (`X-Content-Type-Options`,
   `X-Frame-Options`, `Referrer-Policy`, HSTS in production).
@@ -98,6 +100,7 @@ classgrades/
 │   │   ├── schemas.py           # Pydantic request/response models
 │   │   ├── validators.py        # Shared input validation/normalization
 │   │   ├── security.py          # Argon2id hashing, token helpers
+│   │   ├── client_ip.py         # Client address behind the hosting proxy
 │   │   ├── deps.py              # Session/auth dependencies, CSRF enforcement
 │   │   ├── cli.py               # `python -m app.cli create-admin ...`
 │   │   ├── services/            # sessions, admins, portal settings, spreadsheet import logic
@@ -323,7 +326,9 @@ docker compose up -d --build
 ```
 
 The app is on http://localhost:8000. For real production, put it behind an HTTPS-terminating
-reverse proxy (Caddy, Nginx, Traefik) and set `COOKIE_SECURE=true`.
+reverse proxy (Caddy, Nginx, Traefik), set `COOKIE_SECURE=true`, and set `CLIENT_IP_HEADER` to the
+header that proxy overwrites with the client's address (for example `X-Real-IP`). Do not expose the
+app's own port publicly then, because direct callers could forge that header.
 
 ### Option B — Render Blueprint (`render.yaml`)
 
@@ -383,6 +388,7 @@ frontend. Remove `ADMIN_PASSWORD` from the service after the first deploy.
 | `SESSION_ABSOLUTE_HOURS` | `12` | Hard cap on session lifetime regardless of activity. |
 | `MAX_UPLOAD_MB` | `5` | Maximum upload size for Excel/CSV files. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | unset | Optional first-boot admin bootstrap, only used when no admin exists. Unset after the admin is created. |
+| `CLIENT_IP_HEADER` | `X-Real-IP` on Railway, otherwise unset | Header holding the client's address, used by sign-in throttling. Behind any other proxy, set it to a header the proxy **overwrites**; if unset, everyone behind the proxy shares one allowance per account. |
 | `FRONTEND_DIST` | `../frontend/dist` | Optional override for the built frontend directory. |
 
 > **Note:** The repository does not include a live public deployment. The Docker/Compose/Render

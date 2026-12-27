@@ -3,6 +3,7 @@
 import pytest
 
 from app import cli
+from app.config import Settings, settings
 from app.services.login_throttle import MAX_ATTEMPTS
 from tests.conftest import ADMIN_PASSWORD, ADMIN_USERNAME, new_client
 from tests.utils import register_student
@@ -91,6 +92,62 @@ def test_admin_login_is_throttled(client):
     assert attempt(ADMIN_PASSWORD) == 200
     assert [attempt("wrong") for _ in range(MAX_ATTEMPTS)] == [401] * MAX_ATTEMPTS
     assert attempt(ADMIN_PASSWORD) == 429
+
+
+@pytest.fixture
+def behind_proxy(monkeypatch):
+    monkeypatch.setattr(settings, "client_ip_header", "X-Real-IP")
+
+
+def admin_login(password, *addresses, **extra_headers):
+    headers = [("X-Real-IP", address) for address in addresses] + list(extra_headers.items())
+    return new_client().post(
+        "/api/auth/admin/login",
+        json={"username": ADMIN_USERNAME, "password": password},
+        headers=headers,
+    ).status_code
+
+
+def test_stranger_is_limited_without_locking_out_the_admin(behind_proxy):
+    guesses = [admin_login("wrong", "203.0.113.9") for _ in range(MAX_ATTEMPTS + 5)]
+    assert guesses == [401] * MAX_ATTEMPTS + [429] * 5
+    # Even a correct guess is refused, and the admin signing in does not reset the stranger.
+    assert admin_login(ADMIN_PASSWORD, "203.0.113.9") == 429
+    assert admin_login(ADMIN_PASSWORD, "198.51.100.7") == 200
+    assert admin_login(ADMIN_PASSWORD, "203.0.113.9") == 429
+
+
+def test_client_cannot_escape_the_limit_with_forged_addresses(behind_proxy):
+    # The proxy sets X-Real-IP; other address headers are the client's own claims.
+    for i in range(MAX_ATTEMPTS):
+        assert admin_login("wrong", "203.0.113.9", **{"X-Forwarded-For": f"10.0.0.{i}"}) == 401
+    assert admin_login("wrong", "203.0.113.9", **{"X-Forwarded-For": "10.9.9.9"}) == 429
+
+    # Repeated, listed or malformed values all count against the connection itself.
+    odd = [("192.0.2.1", "203.0.113.9"), ("192.0.2.2, 203.0.113.9",), ("nonsense",), ()]
+    for i in range(MAX_ATTEMPTS):
+        assert admin_login("wrong", *odd[i % len(odd)]) == 401
+    assert [admin_login("wrong", *value) for value in odd] == [429] * len(odd)
+
+
+def test_address_header_is_ignored_unless_configured():
+    for i in range(MAX_ATTEMPTS):
+        assert admin_login("wrong", f"203.0.113.{i}") == 401
+    assert admin_login("wrong", "198.51.100.7") == 429
+
+
+def test_ipv6_network_counts_as_one_client(behind_proxy):
+    for i in range(MAX_ATTEMPTS):
+        assert admin_login("wrong", f"2001:db8:0:1::{i + 1:x}") == 401
+    assert admin_login("wrong", "2001:db8:0:1:ffff::1") == 429
+    assert admin_login(ADMIN_PASSWORD, "2001:db8:0:2::1") == 200
+
+
+def test_railway_client_address_header_is_detected():
+    assert Settings(railway_environment_id="x").trusted_client_ip_header == "X-Real-IP"
+    assert Settings(client_ip_header="", railway_environment_id="").trusted_client_ip_header is None
+    configured = Settings(client_ip_header="CF-Connecting-IP", railway_environment_id="x")
+    assert configured.trusted_client_ip_header == "CF-Connecting-IP"
 
 
 def test_values_postgres_cannot_store_are_bad_requests(admin):
