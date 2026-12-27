@@ -217,7 +217,12 @@ export default function ImportGradesModal({ activity, onClose, onDone }) {
           </div>
 
           <div className="mt-2 overflow-hidden rounded-xl border border-slate-200">
-            <div className="scrollbar-thin max-h-72 overflow-auto">
+            <div
+              className="scrollbar-thin max-h-72 overflow-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600"
+              tabIndex={0}
+              role="region"
+              aria-label="Row preview"
+            >
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="table-head sticky top-0 z-10 bg-slate-50">
                   <tr>
@@ -235,17 +240,17 @@ export default function ImportGradesModal({ activity, onClose, onDone }) {
                       key={row.row_number}
                       className={row.status === "invalid" ? "bg-red-50/30" : undefined}
                     >
-                      <td className="px-3 py-2.5 align-top text-xs tabular-nums text-slate-400">
+                      <td className="px-3 py-2.5 align-top text-xs tabular-nums text-slate-500">
                         {row.row_number}
                       </td>
                       <td className="px-3 py-2.5 align-top font-mono text-xs font-medium text-navy-900">
                         {row.student_id || (
-                          <span className="font-sans italic text-slate-400">Missing</span>
+                          <span className="font-sans italic text-slate-500">Missing</span>
                         )}
                       </td>
                       <td className="px-3 py-2.5 align-top text-slate-700">
                         {row.full_name || (
-                          <span className="italic text-slate-400">Unknown student</span>
+                          <span className="italic text-slate-500">Unknown student</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 align-top tabular-nums">
@@ -256,7 +261,7 @@ export default function ImportGradesModal({ activity, onClose, onDone }) {
                         >
                           {row.grade || "—"}
                         </span>
-                        <span className="text-slate-400"> / {formatNumber(maxGrade)}</span>
+                        <span className="text-slate-500"> / {formatNumber(maxGrade)}</span>
                       </td>
                       <td className="px-3 py-2.5 align-top">
                         <StatusBadge status={row.status} />

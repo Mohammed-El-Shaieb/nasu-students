@@ -158,7 +158,7 @@ export default function StudentLoginPage() {
         <div className="mt-8 border-t border-slate-100 pt-5 text-center">
           <Link
             to="/admin/login"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-400 transition hover:text-slate-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:text-navy-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
           >
             <LockKeyhole size={12} />
             Administrator sign in

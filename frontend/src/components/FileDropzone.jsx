@@ -42,6 +42,7 @@ export default function FileDropzone({ accept, onFile, busy = false, helperText,
         }}
         disabled={busy || disabled}
         tabIndex={-1}
+        aria-label="Spreadsheet file"
       />
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
         {busy ? (
@@ -63,7 +64,7 @@ export default function FileDropzone({ accept, onFile, busy = false, helperText,
         <Upload size={14} />
         Choose file
       </button>
-      {helperText ? <p className="mt-3 text-xs text-slate-400">{helperText}</p> : null}
+      {helperText ? <p className="mt-3 text-xs text-slate-500">{helperText}</p> : null}
     </div>
   );
 }

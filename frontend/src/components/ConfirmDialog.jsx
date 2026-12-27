@@ -20,7 +20,13 @@ export default function ConfirmDialog({
       disableClose={loading}
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={loading}
+            autoFocus
+          >
             Cancel
           </button>
           <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={loading}>

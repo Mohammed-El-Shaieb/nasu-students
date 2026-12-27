@@ -258,11 +258,11 @@ export default function AdminSettingsPage() {
       ) : null}
 
       <div className="mt-4 space-y-2.5">
-        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-400">
+        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
           <Info size={14} className="mt-px shrink-0" />
           Administrator sign-in is never affected by these settings.
         </p>
-        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-400">
+        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
           <Info size={14} className="mt-px shrink-0" />
           <span>
             Only Student IDs on the authorized list can register. Upload Student IDs and full

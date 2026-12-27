@@ -167,7 +167,7 @@ export default function SubjectPage() {
                       {activity.grade !== null ? (
                         <span className="inline-flex items-baseline gap-1 rounded-full bg-brand-50 px-3.5 py-1.5 text-sm font-bold tabular-nums text-brand-700 ring-1 ring-inset ring-brand-100">
                           {formatNumber(activity.grade)}
-                          <span className="font-medium text-brand-500">
+                          <span className="font-medium text-brand-600">
                             / {formatNumber(activity.max_grade)}
                           </span>
                         </span>
@@ -185,7 +185,7 @@ export default function SubjectPage() {
         </div>
       )}
 
-      <p className="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-slate-400">
+      <p className="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
         <Info size={14} className="mt-px shrink-0" />
         Grades are published by your class administrator. If a grade hasn&apos;t been uploaded
         yet, it appears as Not Published.

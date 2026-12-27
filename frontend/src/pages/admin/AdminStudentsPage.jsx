@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CircleAlert,
   LoaderCircle,
@@ -18,6 +18,20 @@ import ImportStudentsModal from "../../components/admin/ImportStudentsModal.jsx"
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage, pluralize } from "../../lib/format.js";
+
+function StatusBadge({ registered }) {
+  return registered ? (
+    <span className="badge bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      Registered
+    </span>
+  ) : (
+    <span className="badge bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/10">
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      Not Registered
+    </span>
+  );
+}
 
 function TableSkeleton() {
   return (
@@ -50,6 +64,7 @@ export default function AdminStudentsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const headingRef = useRef(null);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -85,6 +100,8 @@ export default function AdminStudentsPage() {
       toast.success("Student deleted.");
       setDeleteTarget(null);
       reload();
+      // The row that opened the dialog is about to disappear, so give focus a place to land.
+      headingRef.current?.focus({ preventScroll: true });
     } catch (requestError) {
       toast.error(errorMessage(requestError));
     } finally {
@@ -105,7 +122,11 @@ export default function AdminStudentsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow text-brand-600">Students management</p>
-          <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.75rem]">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="mt-1.5 font-display text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.75rem] outline-none"
+          >
             Students
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
@@ -154,7 +175,7 @@ export default function AdminStudentsPage() {
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-navy-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
               >
                 <X size={15} />
               </button>
@@ -232,41 +253,40 @@ export default function AdminStudentsPage() {
             </div>
           </div>
         ) : students !== null ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+          // When the card is narrow, ID and status fold under the name so the actions stay in view.
+          <div className="@container overflow-x-auto">
+            <table className="w-full text-left text-sm">
               <thead className="table-head">
                 <tr>
-                  <th scope="col" className="px-5 py-3.5 sm:px-6">Student ID</th>
-                  <th scope="col" className="px-4 py-3.5">Full Name</th>
-                  <th scope="col" className="px-4 py-3.5">Status</th>
+                  <th scope="col" className="hidden px-5 py-3.5 sm:px-6 @min-[640px]:table-cell">Student ID</th>
+                  <th scope="col" className="py-3.5 pl-5 pr-2 @min-[640px]:px-4">Full Name</th>
+                  <th scope="col" className="hidden px-4 py-3.5 @min-[640px]:table-cell">Status</th>
                   <th scope="col" className="px-5 py-3.5 text-right sm:px-6">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {students.map((student) => (
                   <tr key={student.id} className="transition hover:bg-slate-50/70">
-                    <td className="whitespace-nowrap px-5 py-3.5 sm:px-6">
+                    <td className="hidden whitespace-nowrap px-5 py-3.5 sm:px-6 @min-[640px]:table-cell">
                       <span className="font-mono text-[13px] font-medium text-navy-900">
                         {student.student_id}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <span className="font-medium text-navy-900">{student.full_name}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
-                      {student.is_registered ? (
-                        <span className="badge bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Registered
+                    <td className="py-3.5 pl-5 pr-2 @min-[640px]:px-4">
+                      <span className="wrap-anywhere font-medium text-navy-900">
+                        {student.full_name}
+                      </span>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 @min-[640px]:hidden">
+                        <span className="wrap-anywhere font-mono text-[13px] text-slate-500">
+                          {student.student_id}
                         </span>
-                      ) : (
-                        <span className="badge bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/10">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          Not Registered
-                        </span>
-                      )}
+                        <StatusBadge registered={student.is_registered} />
+                      </div>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right sm:px-6">
+                    <td className="hidden whitespace-nowrap px-4 py-3.5 @min-[640px]:table-cell">
+                      <StatusBadge registered={student.is_registered} />
+                    </td>
+                    <td className="whitespace-nowrap py-3.5 pl-1 pr-3 text-right sm:pr-6">
                       <div className="flex items-center justify-end gap-0.5">
                         <button
                           type="button"
