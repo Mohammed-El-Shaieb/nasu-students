@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Activity, Grade, Student
+from app.models import Activity, Grade, Student, Subject, SubjectRetaker
 from app.validators import (
     STUDENT_ID_PATTERN,
     TWO_PLACES,
@@ -22,6 +22,7 @@ from app.validators import (
     decimal_number,
     decimal_text,
     normalize_full_name,
+    parse_level,
     validate_student_id,
 )
 
@@ -33,7 +34,9 @@ _GRADE_PATTERN = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
 _STUDENT_COLUMNS = {
     "student_id": ("Student ID", ("student id", "studentid", "id")),
     "full_name": ("Full Name", ("full name", "fullname", "name")),
+    "level": ("Level", ("level", "study level")),
 }
+_STUDENT_OPTIONAL_COLUMNS = frozenset({"level"})
 
 _GRADE_COLUMNS = {
     "student_id": ("Student ID", ("student id", "studentid", "id")),
@@ -165,9 +168,9 @@ def _read_table(
 
 
 def _build_student_rows(
-    db: Session, filename: str | None, data: bytes
+    db: Session, filename: str | None, data: bytes, level: int | None
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
-    raw_rows = _read_table(filename, data, _STUDENT_COLUMNS)
+    raw_rows = _read_table(filename, data, _STUDENT_COLUMNS, _STUDENT_OPTIONAL_COLUMNS)
 
     existing_ids = set(db.scalars(select(Student.student_id)).all())
     first_seen: dict[str, int] = {}
@@ -178,10 +181,12 @@ def _build_student_rows(
         row_number = int(raw["row_number"])
         raw_id = str(raw["student_id"])
         raw_name = str(raw["full_name"])
+        raw_level = str(raw.get("level", ""))
         row: dict[str, object] = {
             "row_number": row_number,
             "student_id": raw_id,
             "full_name": raw_name,
+            "level": level,
             "status": "invalid",
             "reason": None,
         }
@@ -211,7 +216,14 @@ def _build_student_rows(
                         row["reason"] = "Full name must be 200 characters or fewer."
                     else:
                         row["full_name"] = full_name
-                        row["status"] = "new"
+                        try:
+                            if raw_level:
+                                row["level"] = parse_level(raw_level)
+                        except ValueError as exc:
+                            row["level"] = None
+                            row["reason"] = str(exc)
+                        else:
+                            row["status"] = "new"
 
         counts[str(row["status"])] += 1
         rows.append(row)
@@ -220,13 +232,17 @@ def _build_student_rows(
     return rows, summary
 
 
-def preview_students(db: Session, filename: str | None, data: bytes) -> dict[str, object]:
-    rows, summary = _build_student_rows(db, filename, data)
+def preview_students(
+    db: Session, filename: str | None, data: bytes, level: int | None = None
+) -> dict[str, object]:
+    rows, summary = _build_student_rows(db, filename, data, level)
     return {"rows": rows, "summary": summary}
 
 
-def commit_students(db: Session, filename: str | None, data: bytes) -> dict[str, object]:
-    rows, summary = _build_student_rows(db, filename, data)
+def commit_students(
+    db: Session, filename: str | None, data: bytes, level: int | None = None
+) -> dict[str, object]:
+    rows, summary = _build_student_rows(db, filename, data, level)
 
     imported = 0
     for row in rows:
@@ -237,6 +253,7 @@ def commit_students(db: Session, filename: str | None, data: bytes) -> dict[str,
             .values(
                 student_id=row["student_id"],
                 full_name=row["full_name"],
+                level=row["level"],
                 is_authorized=True,
             )
             .on_conflict_do_nothing(index_elements=["student_id"])
@@ -288,10 +305,15 @@ def _build_grade_rows(
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
     raw_rows = _read_table(filename, data, _GRADE_COLUMNS, _GRADE_OPTIONAL_COLUMNS)
 
-    students = {
-        student.student_id: student.full_name
-        for student in db.scalars(select(Student)).all()
-    }
+    students = {student.student_id: student for student in db.scalars(select(Student)).all()}
+    subject_level = db.scalar(select(Subject.level).where(Subject.id == activity.subject_id))
+    retakers = set(
+        db.scalars(
+            select(SubjectRetaker.student_id).where(
+                SubjectRetaker.subject_id == activity.subject_id
+            )
+        )
+    )
     existing = {
         grade.student_id: grade.grade
         for grade in db.scalars(
@@ -315,6 +337,8 @@ def _build_grade_rows(
             "full_name": uploaded_name,
             "grade": raw_grade,
             "existing_grade": None,
+            "retaking_level": None,
+            "add_student": None,
             "status": "invalid",
             "reason": None,
         }
@@ -323,7 +347,7 @@ def _build_grade_rows(
             row["reason"] = "Student ID is missing."
         elif raw_id in first_seen:
             if raw_id in students:
-                row["full_name"] = students[raw_id]
+                row["full_name"] = students[raw_id].full_name
             row["reason"] = (
                 f"Duplicate Student ID in this file (first appears on row {first_seen[raw_id]})."
             )
@@ -338,12 +362,22 @@ def _build_grade_rows(
                 if student_id not in students:
                     row["reason"] = "Student ID is not in the authorized students list."
                 else:
-                    row["full_name"] = students[student_id]
+                    student = students[student_id]
+                    row["full_name"] = student.full_name
+                    # Students without a level yet are accepted, and so are corrections to
+                    # grades from before a student moved to another level.
+                    outsider = student.level not in (None, subject_level)
+                    if outsider and student.id in retakers:
+                        row["retaking_level"] = student.level
+                        outsider = False
                     if student_id in existing:
                         row["existing_grade"] = decimal_number(existing[student_id])
                     parsed, error = _parse_grade(raw_grade, max_grade)
                     if error is not None:
                         row["reason"] = error
+                    elif outsider and student_id not in existing:
+                        row["reason"] = f"This student is in Level {student.level}."
+                        row["add_student"] = student.id
                     else:
                         assert parsed is not None
                         row["grade"] = decimal_text(parsed)

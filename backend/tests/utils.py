@@ -37,11 +37,13 @@ def register_student(
     client,
     student_id: str = "20250123",
     password: str = "Password123",
+    level: int = 2,
 ):
     return client.post(
         "/api/auth/register",
         json={
             "student_id": student_id,
+            "level": level,
             "password": password,
             "confirm_password": password,
         },

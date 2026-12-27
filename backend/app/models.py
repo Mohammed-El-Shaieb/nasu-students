@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Numeric,
+    SmallInteger,
     String,
     UniqueConstraint,
     func,
@@ -22,11 +23,16 @@ def utcnow() -> datetime:
 
 class Student(Base):
     __tablename__ = "students"
-    __table_args__ = (UniqueConstraint("student_id", name="uq_students_student_id"),)
+    __table_args__ = (
+        UniqueConstraint("student_id", name="uq_students_student_id"),
+        CheckConstraint("level BETWEEN 1 AND 4", name="ck_students_level"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     student_id: Mapped[str] = mapped_column(String(50), nullable=False)
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Empty until an administrator sets it or the student chooses it when registering.
+    level: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     is_authorized: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
@@ -74,16 +80,36 @@ class User(Base):
 
 class Subject(Base):
     __tablename__ = "subjects"
-    __table_args__ = (UniqueConstraint("subject_name", name="uq_subjects_subject_name"),)
+    __table_args__ = (
+        UniqueConstraint("subject_name", name="uq_subjects_subject_name"),
+        CheckConstraint("level BETWEEN 1 AND 4", name="ck_subjects_level"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     subject_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    level: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="2")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
     )
 
     activities: Mapped[list["Activity"]] = relationship(
         back_populates="subject", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class SubjectRetaker(Base):
+    """A student from another level who takes this subject again."""
+
+    __tablename__ = "subject_retakers"
+
+    subject_id: Mapped[int] = mapped_column(
+        ForeignKey("subjects.id", ondelete="CASCADE", name="fk_subject_retakers_subject_id"),
+        primary_key=True,
+    )
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE", name="fk_subject_retakers_student_id"),
+        primary_key=True,
+        index=True,
     )
 
 

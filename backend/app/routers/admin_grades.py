@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
 from app.deps import require_admin, require_admin_write
-from app.models import Activity, Grade, Subject, User
+from app.models import Activity, Grade, Student, Subject, SubjectRetaker, User
 from app.schemas import ActivityCreateIn, ActivityUpdateIn, SubjectIn
 from app.services.spreadsheets import (
     SpreadsheetError,
@@ -22,18 +23,21 @@ def _serialize_subject(subject: Subject, activity_count: int) -> dict[str, objec
     return {
         "id": subject.id,
         "subject_name": subject.subject_name,
+        "level": subject.level,
         "activity_count": int(activity_count or 0),
         "created_at": subject.created_at.isoformat() if subject.created_at else None,
     }
 
 
-def _serialize_activity(activity: Activity, grades_count: int) -> dict[str, object]:
+def _serialize_activity(activity: Activity, grades_count: int, past_grades_count: int) -> dict[str, object]:
     return {
         "id": activity.id,
         "subject_id": activity.subject_id,
         "activity_name": activity.activity_name,
         "max_grade": decimal_number(activity.max_grade),
         "grades_count": int(grades_count or 0),
+        # Kept for students who took the subject before and are now in another level.
+        "past_grades_count": int(past_grades_count or 0),
         "created_at": activity.created_at.isoformat() if activity.created_at else None,
     }
 
@@ -71,10 +75,24 @@ def _activity_name_taken(
     return db.scalar(stmt) is not None
 
 
-def _grades_count(db: Session, activity_id: int) -> int:
-    return int(
-        db.scalar(select(func.count(Grade.id)).where(Grade.activity_id == activity_id)) or 0
+def _activities_with_counts(db: Session, subject: Subject) -> list[dict[str, object]]:
+    retakers = select(SubjectRetaker.student_id).where(SubjectRetaker.subject_id == subject.id)
+    takes_it_now = or_(
+        Student.level == subject.level, Student.level.is_(None), Student.id.in_(retakers)
     )
+    rows = db.execute(
+        select(
+            Activity,
+            func.count(Grade.id).filter(takes_it_now),
+            func.count(Grade.id).filter(~func.coalesce(takes_it_now, False)),
+        )
+        .outerjoin(Grade, Grade.activity_id == Activity.id)
+        .outerjoin(Student, Student.student_id == Grade.student_id)
+        .where(Activity.subject_id == subject.id)
+        .group_by(Activity.id)
+        .order_by(Activity.created_at.asc(), Activity.id.asc())
+    ).all()
+    return [_serialize_activity(activity, now, past) for activity, now, past in rows]
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +125,11 @@ def create_subject(
             status_code=status.HTTP_409_CONFLICT,
             detail="A subject with this name already exists.",
         )
-    subject = Subject(subject_name=payload.subject_name)
+    if payload.level is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Choose a level."
+        )
+    subject = Subject(subject_name=payload.subject_name, level=payload.level)
     db.add(subject)
     try:
         db.commit()
@@ -128,18 +150,65 @@ def get_subject(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     subject = _get_subject(db, subject_id)
-    rows = db.execute(
-        select(Activity, func.count(Grade.id))
-        .outerjoin(Grade, Grade.activity_id == Activity.id)
-        .where(Activity.subject_id == subject.id)
-        .group_by(Activity.id)
-        .order_by(Activity.created_at.asc(), Activity.id.asc())
+    activities = _activities_with_counts(db, subject)
+    retakers = db.scalars(
+        select(Student)
+        .join(SubjectRetaker, SubjectRetaker.student_id == Student.id)
+        .where(
+            SubjectRetaker.subject_id == subject.id,
+            Student.level.is_distinct_from(subject.level),
+        )
+        .order_by(Student.full_name, Student.id)
     ).all()
-    activities = [_serialize_activity(activity, count) for activity, count in rows]
     return {
         **_serialize_subject(subject, len(activities)),
         "activities": activities,
+        "students_count": db.scalar(
+            select(func.count(Student.id)).where(Student.level == subject.level)
+        ),
+        "retaker_ids": [student.id for student in retakers],
     }
+
+
+@router.put(
+    "/subjects/{subject_id}/retakers/{student_pk}", status_code=status.HTTP_204_NO_CONTENT
+)
+def add_retaker(
+    subject_id: int,
+    student_pk: int,
+    _: User = Depends(require_admin_write),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Let a student from another level take this subject next to their own subjects."""
+    subject = _get_subject(db, subject_id)
+    if db.get(Student, student_pk) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+    db.execute(
+        insert(SubjectRetaker)
+        .values(subject_id=subject.id, student_id=student_pk)
+        .on_conflict_do_nothing()
+    )
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete(
+    "/subjects/{subject_id}/retakers/{student_pk}", status_code=status.HTTP_204_NO_CONTENT
+)
+def remove_retaker(
+    subject_id: int,
+    student_pk: int,
+    _: User = Depends(require_admin_write),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Stop showing this subject as retaken. Grades the student has in it are kept."""
+    db.execute(
+        delete(SubjectRetaker).where(
+            SubjectRetaker.subject_id == subject_id, SubjectRetaker.student_id == student_pk
+        )
+    )
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.put("/subjects/{subject_id}")
@@ -156,6 +225,8 @@ def update_subject(
             detail="A subject with this name already exists.",
         )
     subject.subject_name = payload.subject_name
+    if payload.level is not None:
+        subject.level = payload.level
     try:
         db.commit()
     except IntegrityError:
@@ -219,7 +290,7 @@ def create_activity(
             detail="An activity with this name already exists in this subject.",
         ) from None
     db.refresh(activity)
-    return _serialize_activity(activity, 0)
+    return _serialize_activity(activity, 0, 0)
 
 
 @router.put("/activities/{activity_id}")
@@ -264,7 +335,10 @@ def update_activity(
             detail="An activity with this name already exists in this subject.",
         ) from None
     db.refresh(activity)
-    return _serialize_activity(activity, _grades_count(db, activity.id))
+    subject = _get_subject(db, activity.subject_id)
+    return next(
+        item for item in _activities_with_counts(db, subject) if item["id"] == activity.id
+    )
 
 
 @router.delete("/activities/{activity_id}", status_code=status.HTTP_204_NO_CONTENT)

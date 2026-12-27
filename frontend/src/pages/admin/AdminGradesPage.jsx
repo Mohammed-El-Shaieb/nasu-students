@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import LoadError from "../../components/LoadError.jsx";
 import ActivityFormModal from "../../components/admin/ActivityFormModal.jsx";
+import RetakersModal from "../../components/admin/RetakersModal.jsx";
 import SubjectFormModal from "../../components/admin/SubjectFormModal.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage, formatNumber, pluralize } from "../../lib/format.js";
+import { LEVELS } from "../../lib/levels.js";
 
 function LoadingBlocks({ label }) {
   return (
@@ -93,6 +95,7 @@ function ActivitiesTable({ subject, onEdit, onDelete }) {
 
 export default function AdminGradesPage() {
   const { subjectId } = useParams();
+  const { level, setLevel } = useOutletContext();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -104,6 +107,7 @@ export default function AdminGradesPage() {
 
   const [subjectForm, setSubjectForm] = useState(null); // { subject: object | null }
   const [activityForm, setActivityForm] = useState(null); // { activity: object | null }
+  const [retakersOpen, setRetakersOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null); // { kind: "subject" | "activity", item }
   const [deleting, setDeleting] = useState(false);
   const headingRef = useRef(null);
@@ -165,12 +169,27 @@ export default function AdminGradesPage() {
     }
   };
 
-  if (!subjectId && subjects?.length > 0) {
-    return <Navigate to={`/admin/grades/subjects/${subjects[0].id}`} replace />;
+  const handleSubjectSaved = (saved) => {
+    reload();
+    // Follow the subject to its level, so it doesn't seem to have disappeared.
+    if (level) setLevel(saved.level);
+    setSubjects((list) => [...list.filter((entry) => entry.id !== saved.id), saved]);
+    if (!subjectForm.subject) navigate(`/admin/grades/subjects/${saved.id}`);
+  };
+
+  const inLevel = subjects?.filter((entry) => !level || entry.level === level) ?? [];
+  const selectedSubject = subjects?.find((entry) => String(entry.id) === subjectId);
+  if (subjects && (!subjectId || (level && selectedSubject && selectedSubject.level !== level))) {
+    if (inLevel.length > 0) {
+      return <Navigate to={`/admin/grades/subjects/${inLevel[0].id}`} replace />;
+    }
+    if (subjectId) return <Navigate to="/admin/grades" replace />;
   }
 
   // While another subject loads, don't show the previous one under the new selection.
   const current = subject && String(subject.id) === subjectId ? subject : null;
+
+  const retakers = current?.retaker_ids.length ?? 0;
 
   const newSubjectButton = (className, label) => (
     <button type="button" className={className} onClick={() => setSubjectForm({ subject: null })}>
@@ -201,7 +220,7 @@ export default function AdminGradesPage() {
           Grades
         </h1>
         <EmptyState
-          title="No subjects yet"
+          title={level ? `No subjects in Level ${level} yet` : "No subjects yet"}
           action={newSubjectButton("btn btn-primary", "New subject")}
         >
           Create a subject, add its activities, then upload their grades from an Excel or CSV file.
@@ -217,19 +236,32 @@ export default function AdminGradesPage() {
             {newSubjectButton("text-action whitespace-nowrap", "New subject")}
           </div>
           <nav aria-label="Subjects" className="flex flex-col gap-1">
-            {subjects.map((entry) => {
-              const selected = String(entry.id) === subjectId;
+            {LEVELS.map((group) => {
+              const entries = inLevel.filter((entry) => entry.level === group);
+              if (entries.length === 0) return null;
               return (
-                <Link
-                  key={entry.id}
-                  to={`/admin/grades/subjects/${entry.id}`}
-                  aria-current={selected ? "page" : undefined}
-                  className={`wrap-anywhere flex min-h-[52px] items-center rounded-[10px] px-3.5 py-2.5 font-medium leading-snug focus:outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-navy-900 ${
-                    selected ? "bg-brand-600 text-white" : "hover:bg-brand-100"
-                  }`}
-                >
-                  {entry.subject_name}
-                </Link>
+                <Fragment key={group}>
+                  {level ? null : (
+                    <h3 className="mt-3 px-3.5 text-[15px] font-medium text-slate-500 first:mt-0">
+                      Level {group}
+                    </h3>
+                  )}
+                  {entries.map((entry) => {
+                    const selected = String(entry.id) === subjectId;
+                    return (
+                      <Link
+                        key={entry.id}
+                        to={`/admin/grades/subjects/${entry.id}`}
+                        aria-current={selected ? "page" : undefined}
+                        className={`wrap-anywhere flex min-h-[52px] items-center rounded-[10px] px-3.5 py-2.5 font-medium leading-snug focus:outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-navy-900 ${
+                          selected ? "bg-brand-600 text-white" : "hover:bg-brand-100"
+                        }`}
+                      >
+                        {entry.subject_name}
+                      </Link>
+                    );
+                  })}
+                </Fragment>
               );
             })}
           </nav>
@@ -267,7 +299,7 @@ export default function AdminGradesPage() {
                       className="text-action"
                       onClick={() => setSubjectForm({ subject: current })}
                     >
-                      Rename subject
+                      Edit subject
                     </button>
                     <button
                       type="button"
@@ -279,6 +311,27 @@ export default function AdminGradesPage() {
                   </div>
                 </div>
                 {current.activities.length > 0 ? addActivityButton : null}
+              </div>
+
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border-2 border-brand-200 px-4 py-3">
+                <p>
+                  <span className="font-medium">
+                    Everyone in Level {current.level} takes this,{" "}
+                    {pluralize(current.students_count, "student")}
+                  </span>
+                  <span className="block text-slate-500">
+                    {retakers > 0
+                      ? `Plus ${pluralize(retakers, "student")} from another level retaking it`
+                      : "Nobody from another level is retaking it"}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm !font-medium"
+                  onClick={() => setRetakersOpen(true)}
+                >
+                  {retakers > 0 ? "Change who retakes it" : "Add someone retaking it"}
+                </button>
               </div>
 
               {current.activities.length === 0 ? (
@@ -312,8 +365,17 @@ export default function AdminGradesPage() {
       {subjectForm ? (
         <SubjectFormModal
           subject={subjectForm.subject}
+          level={level}
           onClose={() => setSubjectForm(null)}
-          onSaved={reload}
+          onSaved={handleSubjectSaved}
+        />
+      ) : null}
+
+      {retakersOpen && current ? (
+        <RetakersModal
+          subject={current}
+          onClose={() => setRetakersOpen(false)}
+          onChanged={reload}
         />
       ) : null}
 
@@ -342,7 +404,7 @@ export default function AdminGradesPage() {
                 {deleteTarget.item.subject_name}
               </strong>
               , its {pluralize(deleteTarget.item.activities.length, "activity", "activities")}, and
-              every grade in it.
+              every grade in it, including those of students who are now in another level.
             </p>
           ) : (
             <p>
@@ -350,7 +412,11 @@ export default function AdminGradesPage() {
               <strong className="font-semibold text-navy-900">
                 {deleteTarget.item.activity_name}
               </strong>{" "}
-              and {pluralize(deleteTarget.item.grades_count, "published grade")}.
+              and {pluralize(deleteTarget.item.grades_count, "published grade")}
+              {deleteTarget.item.past_grades_count > 0
+                ? `, plus ${pluralize(deleteTarget.item.past_grades_count, "grade")} of students who are now in another level`
+                : ""}
+              .
             </p>
           )}
           <p className="mt-2">This cannot be undone.</p>

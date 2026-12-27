@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, Info, Upload } from "lucide-react";
+import LevelPicker from "../LevelPicker.jsx";
 import Modal from "../Modal.jsx";
 import FileDropzone from "../FileDropzone.jsx";
 import { Alert, Spinner } from "../FormControls.jsx";
@@ -7,6 +8,7 @@ import { FileChip, SummaryRow, SummaryTile } from "../ImportSummary.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage, pluralize } from "../../lib/format.js";
+import { levelName } from "../../lib/levels.js";
 
 const STATUS_STYLES = {
   new: { label: "Will import", className: "chip-calm" },
@@ -23,9 +25,10 @@ function StatusBadge({ status }) {
   );
 }
 
-export default function ImportStudentsModal({ onClose, onImported }) {
+export default function ImportStudentsModal({ level: workingLevel, onClose, onImported }) {
   const toast = useToast();
   const [step, setStep] = useState("select"); // select | preview | done
+  const [level, setLevel] = useState(workingLevel);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
@@ -48,6 +51,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
     setBusy(true);
     const formData = new FormData();
     formData.append("file", selected);
+    if (level) formData.append("level", level);
     try {
       const data = await api("/admin/students/import/preview", { method: "POST", formData });
       setFile(selected);
@@ -68,6 +72,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
     setError("");
     const formData = new FormData();
     formData.append("file", file);
+    if (level) formData.append("level", level);
     try {
       const data = await api("/admin/students/import/commit", { method: "POST", formData });
       setResult(data);
@@ -129,6 +134,19 @@ export default function ImportStudentsModal({ onClose, onImported }) {
     >
       {step === "select" ? (
         <div>
+          <div className="mb-5">
+            <LevelPicker
+              value={level}
+              onChange={setLevel}
+              optional
+              hint={
+                level
+                  ? "Everyone in the file goes into this level."
+                  : "No level chosen. Students choose their own when they register."
+              }
+              disabled={busy}
+            />
+          </div>
           <FileDropzone
             accept=".xlsx,.xls,.csv"
             onFile={handleFile}
@@ -154,8 +172,12 @@ export default function ImportStudentsModal({ onClose, onImported }) {
               <code className="rounded-md bg-white px-2 py-1 text-sm font-medium text-navy-900 ring-1 ring-slate-200">
                 Full Name
               </code>
+              <code className="rounded-md bg-white px-2 py-1 text-sm font-medium text-navy-900 ring-1 ring-slate-200">
+                Level (optional)
+              </code>
             </div>
             <ul className="mt-3 space-y-1 text-xs leading-relaxed text-slate-500">
+              <li>Add a Level column with 1 to 4 if the file mixes levels.</li>
               <li>Existing Student IDs are skipped and never overwritten.</li>
               <li>Duplicate IDs within the file are reported as invalid.</li>
               <li>You will preview every row before anything is imported.</li>
@@ -202,6 +224,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
                     <th scope="col" className="w-14 px-3 py-2.5">Row</th>
                     <th scope="col" className="px-3 py-2.5">Student ID</th>
                     <th scope="col" className="px-3 py-2.5">Full Name</th>
+                    <th scope="col" className="px-3 py-2.5">Level</th>
                     <th scope="col" className="px-3 py-2.5">Status</th>
                     <th scope="col" className="px-3 py-2.5">Details</th>
                   </tr>
@@ -220,6 +243,9 @@ export default function ImportStudentsModal({ onClose, onImported }) {
                       </td>
                       <td className="px-3 py-2.5 align-top text-slate-700">
                         {row.full_name || <span className="italic text-slate-500">Missing</span>}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 align-top text-slate-700">
+                        {row.status === "new" ? levelName(row.level) : "—"}
                       </td>
                       <td className="px-3 py-2.5 align-top">
                         <StatusBadge status={row.status} />

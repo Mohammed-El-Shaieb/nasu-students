@@ -92,7 +92,7 @@ export default function StudentLoginPage() {
                 clearError("studentId");
               }}
               className={`field-input ${errors.studentId ? "field-input-error" : ""}`}
-              placeholder="e.g. 20250123"
+              placeholder="e.g. 2510210123"
               autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"

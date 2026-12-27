@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import and_, delete, or_, select
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -7,7 +9,7 @@ from app.config import settings
 from app.database import get_db
 from app.deps import require_admin, require_admin_write
 from app.models import Student, User, UserSession
-from app.schemas import StudentIn, StudentPasswordIn
+from app.schemas import MoveStudentsIn, StudentIn, StudentPasswordIn
 from app.security import hash_password
 from app.services.login_throttle import clear_account
 from app.services.spreadsheets import (
@@ -29,6 +31,7 @@ def _serialize_student(student: Student, is_registered: bool) -> dict[str, objec
         "id": student.id,
         "student_id": student.student_id,
         "full_name": student.full_name,
+        "level": student.level,
         "is_registered": bool(is_registered),
         "created_at": student.created_at.isoformat() if student.created_at else None,
     }
@@ -95,6 +98,7 @@ def add_student(
     student = Student(
         student_id=payload.student_id,
         full_name=payload.full_name,
+        level=payload.level,
         is_authorized=True,
     )
     db.add(student)
@@ -110,15 +114,37 @@ def add_student(
     return _serialize_student(student, False)
 
 
+@router.post("/move")
+def move_students(
+    payload: MoveStudentsIn,
+    _: User = Depends(require_admin_write),
+    db: Session = Depends(get_db),
+) -> dict[str, int]:
+    """Put students in another level. Their grades and retaken subjects are kept."""
+    result = db.execute(
+        update(Student)
+        .where(Student.id.in_(payload.ids), Student.level.is_distinct_from(payload.level))
+        .values(level=payload.level)
+    )
+    db.commit()
+    return {"moved": result.rowcount}
+
+
+# The level of every row that has none of its own in the file. Without it, students choose
+# their level when they register.
+ImportLevel = Annotated[int | None, Form(ge=1, le=4)]
+
+
 @router.post("/import/preview")
 def preview_students_import(
     file: UploadFile = File(...),
+    level: ImportLevel = None,
     _: User = Depends(require_admin_write),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     filename, data = _read_upload(file)
     try:
-        return preview_students(db, filename, data)
+        return preview_students(db, filename, data, level)
     except SpreadsheetError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -126,12 +152,13 @@ def preview_students_import(
 @router.post("/import/commit")
 def commit_students_import(
     file: UploadFile = File(...),
+    level: ImportLevel = None,
     _: User = Depends(require_admin_write),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     filename, data = _read_upload(file)
     try:
-        return commit_students(db, filename, data)
+        return commit_students(db, filename, data, level)
     except SpreadsheetError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -145,7 +172,7 @@ def student_grades(
     student = db.get(Student, student_pk)
     if student is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
-    return grades_by_subject(db, student.student_id)
+    return grades_by_subject(db, student)
 
 
 @router.put("/{student_pk}")
@@ -173,6 +200,8 @@ def update_student(
 
     student.student_id = payload.student_id
     student.full_name = payload.full_name
+    if "level" in payload.model_fields_set:
+        student.level = payload.level
     try:
         db.commit()
     except IntegrityError:

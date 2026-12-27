@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthShell from "../../components/AuthShell.jsx";
+import LevelPicker from "../../components/LevelPicker.jsx";
 import { Alert, PasswordField, Spinner } from "../../components/FormControls.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { errorMessage } from "../../lib/format.js";
@@ -10,6 +11,10 @@ const REQUIREMENTS = [
   {
     title: "Your Student ID",
     text: "It has to be on your administrator's class list. The name on that list is the name you will see here.",
+  },
+  {
+    title: "Your level",
+    text: "The level you are in this year. If you are also retaking an older subject, still choose this year's level.",
   },
   {
     title: "A password",
@@ -38,6 +43,7 @@ export default function RegisterPage() {
   const registrationDisabled = portal.loaded && !portal.student_registration_enabled;
 
   const [studentId, setStudentId] = useState("");
+  const [level, setLevel] = useState(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
@@ -60,6 +66,7 @@ export default function RegisterPage() {
     if (registrationDisabled || submitting) return;
     const nextErrors = {};
     if (!studentId.trim()) nextErrors.studentId = "Student ID is required.";
+    if (!level) nextErrors.level = "Choose your level.";
     if (!password) nextErrors.password = "Password is required.";
     else if (password.length < 8) nextErrors.password = "Password must be at least 8 characters.";
     if (!confirmPassword) nextErrors.confirmPassword = "Please confirm your password.";
@@ -70,10 +77,11 @@ export default function RegisterPage() {
     setSubmitting(true);
     setServerError("");
     try {
-      await registerStudent(studentId.trim(), password, confirmPassword);
+      await registerStudent(studentId.trim(), level, password, confirmPassword);
       navigate("/dashboard", { replace: true });
     } catch (error) {
-      setServerError(errorMessage(error));
+      if (error.data?.field === "level") setErrors({ level: errorMessage(error) });
+      else setServerError(errorMessage(error));
       setSubmitting(false);
     }
   };
@@ -109,9 +117,10 @@ export default function RegisterPage() {
               onChange={(event) => {
                 setStudentId(event.target.value);
                 clearError("studentId");
+                clearError("level");
               }}
               className={`field-input ${errors.studentId ? "field-input-error" : ""}`}
-              placeholder="e.g. 20250123"
+              placeholder="e.g. 2510210123"
               autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
@@ -128,6 +137,16 @@ export default function RegisterPage() {
               </p>
             ) : null}
           </div>
+
+          <LevelPicker
+            value={level}
+            onChange={(value) => {
+              setLevel(value);
+              clearError("level");
+            }}
+            error={errors.level}
+            disabled={formDisabled}
+          />
 
           <PasswordField
             id="register-password"

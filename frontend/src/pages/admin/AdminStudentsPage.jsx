@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import ExportDataModal from "../../components/admin/ExportDataModal.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
+import LevelBubble from "../../components/LevelBubble.jsx";
 import LoadError from "../../components/LoadError.jsx";
+import MoveStudentsModal from "../../components/admin/MoveStudentsModal.jsx";
 import StudentFormModal from "../../components/admin/StudentFormModal.jsx";
 import StudentGradesModal from "../../components/admin/StudentGradesModal.jsx";
 import StudentPasswordModal from "../../components/admin/StudentPasswordModal.jsx";
@@ -10,6 +13,7 @@ import ImportStudentsModal from "../../components/admin/ImportStudentsModal.jsx"
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage, pluralize } from "../../lib/format.js";
+import { levelName } from "../../lib/levels.js";
 
 const FILTERS = [
   { key: "all", label: "Everyone" },
@@ -19,8 +23,9 @@ const FILTERS = [
 
 export default function AdminStudentsPage() {
   const toast = useToast();
+  const { level } = useOutletContext();
 
-  const [students, setStudents] = useState(null);
+  const [found, setFound] = useState(null); // everyone who matches the search, in any level
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -30,6 +35,8 @@ export default function AdminStudentsPage() {
   const [formState, setFormState] = useState(null); // { student: object | null }
   const [importOpen, setImportOpen] = useState(false);
   const [selected, setSelected] = useState(() => new Set()); // ids, kept while searching
+  const [moveState, setMoveState] = useState(null); // { students, staying }
+  const [openingMove, setOpeningMove] = useState(false);
   const [exportIds, setExportIds] = useState(null); // ids to export, empty for everyone
   const [gradesTarget, setGradesTarget] = useState(null);
   const [passwordTarget, setPasswordTarget] = useState(null);
@@ -48,7 +55,7 @@ export default function AdminStudentsPage() {
       api(`/admin/students?search=${encodeURIComponent(search.trim())}`)
         .then((data) => {
           if (!active) return;
-          setStudents(data);
+          setFound(data);
           setLoading(false);
         })
         .catch((requestError) => {
@@ -63,12 +70,31 @@ export default function AdminStudentsPage() {
     };
   }, [search, reloadKey]);
 
+  // What is ticked belongs to the level on screen, so nobody out of view gets moved.
+  useEffect(() => setSelected(new Set()), [level]);
+
   const select = (ids, on) =>
     setSelected((current) => {
       const next = new Set(current);
       ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
       return next;
     });
+
+  const openMove = async () => {
+    setOpeningMove(true);
+    try {
+      // Ticks survive a search, so the ticked students may not all be in the list on screen.
+      const everyone = await api("/admin/students");
+      setMoveState({
+        students: everyone.filter((student) => selected.has(student.id)),
+        staying: everyone.filter((s) => s.level === level && !selected.has(s.id)),
+      });
+    } catch (requestError) {
+      toast.error(errorMessage(requestError));
+    } finally {
+      setOpeningMove(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -89,11 +115,13 @@ export default function AdminStudentsPage() {
   };
 
   const retry = () => {
-    setStudents(null);
+    setFound(null);
     reload();
   };
 
   const trimmedSearch = search.trim();
+  const students = found && (level ? found.filter((s) => s.level === level) : found);
+  const noLevel = level ? 0 : (students?.filter((s) => !s.level).length ?? 0);
   const waiting = students?.filter((student) => !student.is_registered).length ?? 0;
   const visible = students?.filter(
     (student) => filter === "all" || student.is_registered === (filter === "registered")
@@ -110,7 +138,8 @@ export default function AdminStudentsPage() {
   else if (students !== null) {
     summary = trimmedSearch
       ? `${pluralize(students.length, "student")} found`
-      : `${students.length} on the class list, ${waiting} still to register`;
+      : `${students.length} on the class list, ${waiting} still to register` +
+        (noLevel > 0 ? `, ${noLevel} with no level yet` : "");
   }
 
   return (
@@ -118,7 +147,7 @@ export default function AdminStudentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <h1 ref={headingRef} tabIndex={-1} className="page-title">
-            Students
+            {level ? `Level ${level} students` : "Students"}
           </h1>
           <p role="status" className="mt-1.5 text-slate-500">
             {summary}
@@ -126,7 +155,7 @@ export default function AdminStudentsPage() {
         </div>
         <div className="flex flex-wrap gap-2.5">
           <button type="button" className="btn btn-secondary" onClick={() => setExportIds([])}>
-            Export all data
+            {level ? `Export Level ${level}` : "Export all data"}
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setImportOpen(true)}>
             Import list
@@ -194,13 +223,21 @@ export default function AdminStudentsPage() {
           <p role="status" className="text-slate-500">
             {selected.size > 0
               ? `${pluralize(selected.size, "student")} selected`
-              : "Tick students to export only them"}
+              : "Tick students to move or export them"}
           </p>
           {selected.size > 0 ? (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
+                onClick={openMove}
+                disabled={openingMove}
+              >
+                {level && level < 4 ? `Move to Level ${level + 1}` : "Change level"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
                 onClick={() => setExportIds([...selected])}
               >
                 Export selected
@@ -226,7 +263,11 @@ export default function AdminStudentsPage() {
           ))}
         </div>
       ) : visible.length === 0 ? (
-        trimmedSearch || filter !== "all" ? (
+        level && !trimmedSearch && filter === "all" ? (
+          <EmptyState title={`Nobody is in Level ${level} yet`}>
+            Tick students in another level to move them here, or import a list.
+          </EmptyState>
+        ) : trimmedSearch || filter !== "all" ? (
           <EmptyState
             title="No matching students"
             action={
@@ -269,6 +310,7 @@ export default function AdminStudentsPage() {
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Student ID</th>
+              <th scope="col">Level</th>
               <th scope="col">Account</th>
               <th scope="col" className="text-right">
                 Actions
@@ -295,6 +337,16 @@ export default function AdminStudentsPage() {
                 </th>
                 <td className="wrap-anywhere block !border-b-0 !px-0 !py-0 md:table-cell md:!border-b md:!px-4 md:!py-3">
                   {student.student_id}
+                </td>
+                <td className="block !border-b-0 !px-0 !pb-0 !pt-1 md:table-cell md:!border-b md:!px-4 md:!py-3">
+                  {student.level ? (
+                    <span className="flex items-center gap-2 whitespace-nowrap">
+                      <LevelBubble small>{student.level}</LevelBubble>
+                      {levelName(student.level)}
+                    </span>
+                  ) : (
+                    <span className="whitespace-nowrap text-slate-500">No level yet</span>
+                  )}
                 </td>
                 <td className="block !border-b-0 !px-0 !py-1.5 md:table-cell md:!border-b md:!px-4 md:!py-3">
                   <span
@@ -348,6 +400,7 @@ export default function AdminStudentsPage() {
       {formState ? (
         <StudentFormModal
           student={formState.student}
+          level={level}
           onClose={() => setFormState(null)}
           onSaved={reload}
         />
@@ -365,12 +418,24 @@ export default function AdminStudentsPage() {
         />
       ) : null}
 
+      {moveState ? (
+        <MoveStudentsModal
+          {...moveState}
+          from={level}
+          onClose={() => setMoveState(null)}
+          onMoved={() => {
+            setSelected(new Set());
+            reload();
+          }}
+        />
+      ) : null}
+
       {importOpen ? (
-        <ImportStudentsModal onClose={() => setImportOpen(false)} onImported={reload} />
+        <ImportStudentsModal level={level} onClose={() => setImportOpen(false)} onImported={reload} />
       ) : null}
 
       {exportIds ? (
-        <ExportDataModal studentIds={exportIds} onClose={() => setExportIds(null)} />
+        <ExportDataModal studentIds={exportIds} level={level} onClose={() => setExportIds(null)} />
       ) : null}
 
       {deleteTarget ? (

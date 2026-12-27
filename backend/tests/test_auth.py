@@ -35,7 +35,7 @@ def test_registration_validation_and_single_registration(admin, client):
     response = client.post(
         "/api/auth/register",
         json={
-            "student_id": "20250123",
+            "level": 2, "student_id": "20250123",
             "password": "Password123",
             "confirm_password": "Password124",
         },
@@ -152,7 +152,7 @@ def test_protected_routes_and_role_isolation(admin, client):
         == 403
     )
     assert (
-        student.post("/api/admin/subjects", json={"subject_name": "Hacked"}).status_code
+        student.post("/api/admin/subjects", json={"subject_name": "Hacked", "level": 2}).status_code
         == 403
     )
     assert student.get("/api/admin/students").json()["detail"] == "Administrator access required."
@@ -200,13 +200,13 @@ def test_admin_authentication_and_csrf(client):
 
     # State-changing admin calls require CSRF
     response = client.post(
-        "/api/admin/subjects", json={"subject_name": "Without CSRF"}
+        "/api/admin/subjects", json={"subject_name": "Without CSRF", "level": 2}
     )
     assert response.status_code == 403
     assert "CSRF" in response.json()["detail"]
 
     client.headers.update({"X-CSRF-Token": body["csrf_token"]})
-    assert client.post("/api/admin/subjects", json={"subject_name": "With CSRF"}).status_code == 201
+    assert client.post("/api/admin/subjects", json={"subject_name": "With CSRF", "level": 2}).status_code == 201
 
     # Admin logout
     assert client.post("/api/auth/logout").status_code == 204

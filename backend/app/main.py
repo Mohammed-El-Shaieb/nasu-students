@@ -63,6 +63,7 @@ _FIELD_LABELS = {
     "activity_name": "Activity name",
     "max_grade": "Maximum grade",
     "file": "File",
+    "level": "Level",
 }
 
 

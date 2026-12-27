@@ -45,6 +45,9 @@ export default function SubjectGrades({ subject, order }) {
             ? "No graded activities yet"
             : `${published} of ${activities.length} grades published`}
         </p>
+        {subject.retaking ? (
+          <p className="chip chip-attention mt-2">Retaking from Level {subject.level}</p>
+        ) : null}
       </div>
       {activities.length > 0 ? (
         <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(145px,1fr))] content-start gap-px p-px">

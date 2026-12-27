@@ -107,7 +107,7 @@ def test_manual_student_management_search_and_edit(admin):
 
 def test_edit_student_id_keeps_grades_and_session(admin):
     add_student(admin, "20250123", "Mohamed Mostafa Ahmed")
-    subject = admin.post("/api/admin/subjects", json={"subject_name": "DBMS"}).json()
+    subject = admin.post("/api/admin/subjects", json={"subject_name": "DBMS", "level": 2}).json()
     activity = admin.post(
         f"/api/admin/subjects/{subject['id']}/activities",
         json={"activity_name": "Lab 1", "max_grade": 10},
@@ -146,7 +146,7 @@ def test_edit_student_id_keeps_grades_and_session(admin):
 def test_delete_student_revokes_authorization_account_access_and_grades(admin):
     add_student(admin, "20250123", "Mohamed Mostafa Ahmed")
     add_student(admin, "20250124", "Ahmed Ali")
-    subject = admin.post("/api/admin/subjects", json={"subject_name": "DBMS"}).json()
+    subject = admin.post("/api/admin/subjects", json={"subject_name": "DBMS", "level": 2}).json()
     activity = admin.post(
         f"/api/admin/subjects/{subject['id']}/activities",
         json={"activity_name": "Lab 1", "max_grade": 10},

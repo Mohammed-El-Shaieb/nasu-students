@@ -29,7 +29,7 @@ function outcome(row) {
   return "New grade";
 }
 
-function PreviewTable({ rows }) {
+function PreviewTable({ rows, onAdd, disabled }) {
   return (
     <div className="scrollbar-thin overflow-x-auto">
       <table className="data-table">
@@ -53,11 +53,23 @@ function PreviewTable({ rows }) {
                 </span>
                 <span className="wrap-anywhere text-[15px] text-slate-500">
                   {row.student_id || "No Student ID"}
+                  {row.retaking_level ? `, Level ${row.retaking_level}, retaking` : ""}
                 </span>
               </th>
               <td className="text-[19px] !font-semibold">{row.grade || "—"}</td>
               <td>
                 <span className={`chip ${CHIPS[row.status] || CHIPS.invalid}`}>{outcome(row)}</span>
+                {row.add_student ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm my-1 ml-2 whitespace-nowrap !font-medium max-md:ml-0"
+                    onClick={() => onAdd(row)}
+                    disabled={disabled}
+                    aria-label={`Add ${row.full_name} to this subject`}
+                  >
+                    Add to this subject
+                  </button>
+                ) : null}
               </td>
             </tr>
           ))}
@@ -112,6 +124,19 @@ export default function AdminUploadGradesPage() {
       setPreview(await send("preview", selected));
       setFile(selected);
       setFilter("all");
+    } catch (requestError) {
+      setError(errorMessage(requestError));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addToSubject = async (row) => {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/admin/subjects/${subjectId}/retakers/${row.add_student}`, { method: "PUT" });
+      setPreview(await send("preview", file));
     } catch (requestError) {
       setError(errorMessage(requestError));
     } finally {
@@ -232,7 +257,7 @@ export default function AdminUploadGradesPage() {
         {backLink}
         <h1 className="page-title mt-2">Upload grades</h1>
         <p className="mb-7 mt-2 text-slate-500">
-          {activity.activity_name}, out of {maxGrade}
+          Level {subject.level}, {activity.activity_name}, out of {maxGrade}
         </p>
         <FileDropzone
           accept=".xlsx,.xls,.csv"
@@ -252,6 +277,10 @@ export default function AdminUploadGradesPage() {
             <strong className="font-semibold">Grade</strong> column. A Full Name column is optional.
           </li>
           <li>Grades from 0 to {maxGrade}.</li>
+          <li>
+            Students in Level {subject.level}, or retaking this subject. Anyone from another level is
+            skipped, and you see who before you publish.
+          </li>
         </ul>
         <p className="mt-4 text-slate-500">
           You can check every row before anything is published.
@@ -273,7 +302,7 @@ export default function AdminUploadGradesPage() {
       <h1 className="page-title mt-2">Check before you publish</h1>
       <p className="mt-2 flex flex-wrap items-center text-slate-500">
         <span className="wrap-anywhere">
-          {activity.activity_name}, out of {maxGrade}. From{" "}
+          Level {subject.level}, {activity.activity_name}, out of {maxGrade}. From{" "}
           <strong className="font-medium text-navy-900">{file.name}</strong>
         </span>
         <button type="button" className="text-action" onClick={startOver} disabled={busy}>
@@ -305,7 +334,7 @@ export default function AdminUploadGradesPage() {
       </div>
 
       {rows.length > 0 ? (
-        <PreviewTable rows={rows} />
+        <PreviewTable rows={rows} onAdd={addToSubject} disabled={busy} />
       ) : (
         <p className="border-y border-slate-200 px-4 py-8 text-slate-500">No rows here.</p>
       )}

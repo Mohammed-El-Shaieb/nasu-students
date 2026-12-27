@@ -30,17 +30,18 @@ export function ToastProvider({ children }) {
   }, []);
 
   const push = useCallback(
-    (message, tone = "success") => {
+    (message, tone = "success", action = null) => {
       const id = nextId.current++;
-      setToasts((current) => [...current.slice(-3), { id, message, tone }]);
-      window.setTimeout(() => dismiss(id), 4500);
+      setToasts((current) => [...current.slice(-3), { id, message, tone, action }]);
+      window.setTimeout(() => dismiss(id), action ? 12_000 : 4500);
     },
     [dismiss]
   );
 
   const value = useMemo(
     () => ({
-      success: (message) => push(message, "success"),
+      // `action` is an optional button: { label, run }.
+      success: (message, action) => push(message, "success", action),
       error: (message) => push(message, "error"),
       info: (message) => push(message, "info"),
     }),
@@ -72,6 +73,18 @@ export function ToastProvider({ children }) {
               <p className="flex-1 pt-1 text-sm font-medium leading-snug text-navy-900">
                 {toast.message}
               </p>
+              {toast.action ? (
+                <button
+                  type="button"
+                  className="text-action -my-1.5 underline underline-offset-4"
+                  onClick={() => {
+                    dismiss(toast.id);
+                    toast.action.run();
+                  }}
+                >
+                  {toast.action.label}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}

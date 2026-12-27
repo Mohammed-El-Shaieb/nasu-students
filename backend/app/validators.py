@@ -10,6 +10,18 @@ MAX_NUMERIC_GRADE = Decimal("999999.99")
 _WHITESPACE = re.compile(r"\s+")
 
 
+LEVELS = (1, 2, 3, 4)
+_LEVEL_TEXT = re.compile(r"^(?:level\s*)?([1-4])$", re.IGNORECASE)
+
+
+def parse_level(value: str) -> int:
+    """Read a level from a spreadsheet cell such as "2" or "Level 2"."""
+    match = _LEVEL_TEXT.fullmatch(value.strip())
+    if match is None:
+        raise ValueError("Level must be 1, 2, 3 or 4.")
+    return int(match.group(1))
+
+
 def normalize_full_name(value: str) -> str:
     return _WHITESPACE.sub(" ", str(value or "").strip())
 

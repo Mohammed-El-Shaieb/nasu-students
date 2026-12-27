@@ -1,16 +1,18 @@
 import { useState } from "react";
+import LevelPicker from "../LevelPicker.jsx";
 import Modal from "../Modal.jsx";
 import { Alert, Spinner } from "../FormControls.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage } from "../../lib/format.js";
 
-export default function StudentFormModal({ student, onClose, onSaved }) {
+export default function StudentFormModal({ student, level: workingLevel, onClose, onSaved }) {
   const isEdit = Boolean(student?.id);
   const toast = useToast();
 
   const [fullName, setFullName] = useState(student?.full_name || "");
   const [studentId, setStudentId] = useState(student?.student_id || "");
+  const [level, setLevel] = useState(isEdit ? student.level : workingLevel);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -29,6 +31,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
       const payload = {
         student_id: studentId.trim(),
         full_name: fullName.trim(),
+        level,
       };
       if (isEdit) {
         await api(`/admin/students/${student.id}`, { method: "PUT", body: payload });
@@ -53,7 +56,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
       title={isEdit ? "Edit student" : "Add student"}
       description={
         isEdit
-          ? "Update the student's full name or Student ID."
+          ? "Changing the level changes which subjects they see. Their grades are kept."
           : "Add a student to the authorized list. They can then create an account with their Student ID."
       }
       footer={
@@ -114,7 +117,7 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
               if (serverError) setServerError("");
             }}
             className={`field-input ${errors.studentId ? "field-input-error" : ""}`}
-            placeholder="e.g. 20250123"
+            placeholder="e.g. 2510210123"
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"
@@ -136,6 +139,14 @@ export default function StudentFormModal({ student, onClose, onSaved }) {
             </p>
           )}
         </div>
+
+        <LevelPicker
+          value={level}
+          onChange={setLevel}
+          optional
+          hint={level ? undefined : "No level chosen. The student chooses it when they register."}
+          disabled={saving}
+        />
       </form>
     </Modal>
   );

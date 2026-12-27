@@ -16,7 +16,7 @@ def add_student(admin, student_id, full_name):
 
 
 def make_subject(admin, name):
-    response = admin.post("/api/admin/subjects", json={"subject_name": name})
+    response = admin.post("/api/admin/subjects", json={"subject_name": name, "level": 2})
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -203,12 +203,15 @@ def test_grades_page_lists_every_subject_with_only_own_grades(admin):
         {
             "id": dbms["id"],
             "subject_name": "DBMS",
+            "level": 2,
+            "current": True,
+            "retaking": False,
             "activities": [
                 {"id": lab["id"], "activity_name": "Lab 1", "max_grade": 10.0, "grade": 8.0},
                 {"id": quiz["id"], "activity_name": "Quiz 1", "max_grade": 15.0, "grade": None},
             ],
         },
-        {"id": oop["id"], "subject_name": "OOP", "activities": []},
+        {"id": oop["id"], "subject_name": "OOP", "level": 2, "current": True, "retaking": False, "activities": []},
     ]
 
     assert new_client().get("/api/student/grades").status_code == 401
@@ -218,6 +221,8 @@ def test_grades_page_lists_every_subject_with_only_own_grades(admin):
 def test_admin_views_the_grades_of_one_student(admin):
     add_student(admin, "20250123", "Mohamed")
     add_student(admin, "20250124", "Ahmed")
+    for student in admin.get("/api/admin/students").json():
+        admin.post("/api/admin/students/move", json={"ids": [student["id"]], "level": 2})
     subject = make_subject(admin, "DBMS")
     lab = make_activity(admin, subject["id"], "Lab 1", 10)
     make_activity(admin, subject["id"], "Quiz 1", 15)

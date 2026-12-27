@@ -16,7 +16,7 @@ def add_student(admin, student_id, full_name):
 
 
 def make_subject(admin, name):
-    response = admin.post("/api/admin/subjects", json={"subject_name": name})
+    response = admin.post("/api/admin/subjects", json={"subject_name": name, "level": 2})
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -33,8 +33,8 @@ def make_activity(admin, subject_id, name, max_grade):
 def test_subject_and_activity_management(admin):
     dbms = make_subject(admin, "DBMS")
     oop = make_subject(admin, "OOP")
-    assert admin.post("/api/admin/subjects", json={"subject_name": "dbms"}).status_code == 409
-    assert admin.post("/api/admin/subjects", json={"subject_name": "   "}).status_code == 422
+    assert admin.post("/api/admin/subjects", json={"subject_name": "dbms", "level": 2}).status_code == 409
+    assert admin.post("/api/admin/subjects", json={"subject_name": "   ", "level": 2}).status_code == 422
 
     subjects = admin.get("/api/admin/subjects").json()
     assert [s["subject_name"] for s in subjects] == ["DBMS", "OOP"]

@@ -1,43 +1,40 @@
 import { useState } from "react";
+import LevelPicker from "../LevelPicker.jsx";
 import Modal from "../Modal.jsx";
 import { Alert, Spinner } from "../FormControls.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage } from "../../lib/format.js";
 
-export default function SubjectFormModal({ subject, onClose, onSaved }) {
+export default function SubjectFormModal({ subject, level: workingLevel, onClose, onSaved }) {
   const isEdit = Boolean(subject?.id);
   const toast = useToast();
 
   const [subjectName, setSubjectName] = useState(subject?.subject_name || "");
+  const [level, setLevel] = useState(isEdit ? subject.level : workingLevel);
+  const [levelError, setLevelError] = useState("");
   const [error, setError] = useState("");
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!subjectName.trim()) {
-      setError("Subject name is required.");
-      return;
-    }
-    setError("");
+    setError(subjectName.trim() ? "" : "Subject name is required.");
+    setLevelError(level ? "" : "Choose a level.");
+    if (!subjectName.trim() || !level) return;
     setSaving(true);
     setServerError("");
+    const body = { subject_name: subjectName.trim(), level };
+    let saved;
     try {
       if (isEdit) {
-        await api(`/admin/subjects/${subject.id}`, {
-          method: "PUT",
-          body: { subject_name: subjectName.trim() },
-        });
+        saved = await api(`/admin/subjects/${subject.id}`, { method: "PUT", body });
         toast.success("Subject updated.");
       } else {
-        await api("/admin/subjects", {
-          method: "POST",
-          body: { subject_name: subjectName.trim() },
-        });
+        saved = await api("/admin/subjects", { method: "POST", body });
         toast.success("Subject created.");
       }
-      onSaved();
+      onSaved(saved);
       onClose();
     } catch (requestError) {
       setServerError(errorMessage(requestError));
@@ -53,8 +50,8 @@ export default function SubjectFormModal({ subject, onClose, onSaved }) {
       title={isEdit ? "Edit subject" : "New subject"}
       description={
         isEdit
-          ? "Rename this subject. Its activities and grades stay connected."
-          : "Create a subject to start adding its graded activities."
+          ? "Its activities and grades stay connected. Every student in the level sees it."
+          : "Every student in the level sees it."
       }
       footer={
         <>
@@ -98,6 +95,15 @@ export default function SubjectFormModal({ subject, onClose, onSaved }) {
             </p>
           ) : null}
         </div>
+        <LevelPicker
+          value={level}
+          onChange={(value) => {
+            setLevel(value);
+            setLevelError("");
+          }}
+          error={levelError}
+          disabled={saving}
+        />
       </form>
     </Modal>
   );

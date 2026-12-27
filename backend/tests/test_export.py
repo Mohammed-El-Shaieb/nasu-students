@@ -33,6 +33,7 @@ def test_csv_export_has_everything_about_every_student(admin):
     assert header == [
         "Student ID",
         "Full Name",
+        "Level",
         "DBMS - Lab 1 (out of 10)",
         "DBMS - Quiz 1 (out of 15)",
         "Total",
@@ -41,13 +42,13 @@ def test_csv_export_has_everything_about_every_student(admin):
         "Registered at (UTC)",
         "Added at (UTC)",
     ]
-    assert [row[:7] for row in rows] == [
-        ["00125", "نور حسن", "8.5", "", "8.5", "10", "Registered"],
-        ["20250124", "'=HYPERLINK(1)", "", "", "", "", "Not registered"],
-        ["20250125", "Sara", "9.25", "12", "21.25", "25", "Not registered"],
+    assert [row[:8] for row in rows] == [
+        ["00125", "نور حسن", "2", "8.5", "", "8.5", "10", "Registered"],
+        ["20250124", "'=HYPERLINK(1)", "", "", "", "", "", "Not registered"],
+        ["20250125", "Sara", "", "9.25", "12", "21.25", "25", "Not registered"],
     ]
-    assert rows[0][7] and rows[0][8]
-    assert rows[1][7] == "" and rows[1][8]
+    assert rows[0][8] and rows[0][9]
+    assert rows[1][8] == "" and rows[1][9]
 
 
 def test_json_export_can_be_ordered_by_marks(admin):
@@ -62,9 +63,10 @@ def test_json_export_can_be_ordered_by_marks(admin):
     assert nour == {
         "student_id": "00125",
         "full_name": "نور حسن",
+        "level": 2,
         "grades": [
-            {"subject": "DBMS", "activity": "Lab 1", "grade": 8.5, "max_grade": 10.0},
-            {"subject": "DBMS", "activity": "Quiz 1", "grade": None, "max_grade": 15.0},
+            {"subject": "DBMS", "level": 2, "activity": "Lab 1", "grade": 8.5, "max_grade": 10.0},
+            {"subject": "DBMS", "level": 2, "activity": "Quiz 1", "grade": None, "max_grade": 15.0},
         ],
         "total": 8.5,
         "total_out_of": 10.0,

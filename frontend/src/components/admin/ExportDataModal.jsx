@@ -40,8 +40,11 @@ function Choices({ legend, name, options, value, onChange, disabled }) {
   );
 }
 
-/** Downloads everything but passwords, for the students in `studentIds` or for everyone. */
-export default function ExportDataModal({ studentIds = [], onClose }) {
+/**
+ * Downloads everything but passwords, for the students in `studentIds`, for everyone in `level`,
+ * or for everyone.
+ */
+export default function ExportDataModal({ studentIds = [], level = null, onClose }) {
   const [order, setOrder] = useState("marks");
   const [format, setFormat] = useState("csv");
   const [error, setError] = useState("");
@@ -53,6 +56,7 @@ export default function ExportDataModal({ studentIds = [], onClose }) {
     setError("");
     try {
       const params = new URLSearchParams({ format, order });
+      if (studentIds.length === 0 && level) params.set("level", level);
       studentIds.forEach((id) => params.append("student", id));
       await downloadFile(`/admin/export?${params}`);
       onClose();
@@ -68,12 +72,14 @@ export default function ExportDataModal({ studentIds = [], onClose }) {
       onClose={onClose}
       disableClose={downloading}
       title={
-        studentIds.length > 0 ? `Export ${pluralize(studentIds.length, "student")}` : "Export all data"
+        studentIds.length > 0 ? `Export ${pluralize(studentIds.length, "student")}` : level ? `Export Level ${level}` : "Export all data"
       }
       description={
         studentIds.length > 0
-          ? "One file with the chosen students' names, IDs, marks, totals and account status."
-          : "One file with every student's name, ID, marks, total and account status. To export only some students, tick them in the list first."
+          ? "One file with the chosen students' names, IDs, levels, marks, totals and account status."
+          : level
+            ? `One file with every Level ${level} student's name, ID, marks, total and account status. Only this year's subjects are in it.`
+            : "One file with every student's name, ID, level, marks, total and account status. To export only some students, tick them in the list first."
       }
       footer={
         <>

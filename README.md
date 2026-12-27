@@ -19,6 +19,8 @@ PostgreSQL** on the backend.
 ### Students
 - Self-registration with **Student ID + Password** (no email).
   - Only Student IDs already authorized by the administrator can register.
+  - Students choose their **level** (1 to 4). If the class list has a different level for them,
+    registration stops; if it has none, their choice is saved.
   - Each Student ID can register once; passwords must be at least 8 characters.
 - Sign in / sign out with clear validation messages.
 - One page with every subject and all of the student's own grades:
@@ -35,6 +37,9 @@ PostgreSQL** on the backend.
 - **Students Management** (only section 1):
   - View, search (name or Student ID), add, edit (name and Student ID), and delete students.
   - Registration status (Registered / Not Registered) for every student.
+  - **Levels**: work in one level or in all of them. Tick students to move them to another level;
+    their older grades stay, under a tab for each level. A subject belongs to one level, and
+    students from other levels can be added to it when they retake it.
   - **View grades**: all of one student's marks by subject, with their total.
   - Manual add, plus Excel/CSV import with row-by-row preview, validation, and reasons for
     invalid rows. Existing students are **never silently overwritten** — they are skipped.
@@ -285,6 +290,8 @@ aliases. Student IDs are always read as text, so leading zeros (e.g. `00125`) ar
   `Name`).
 - Preview statuses: **Will import** (new), **Will skip** (already authorized — never overwritten),
   **Invalid** (missing ID/name, bad ID format, or duplicate Student ID within the file).
+- `Level` is an optional column (1 to 4). Rows without it get the level chosen in the dialog, or no
+  level, in which case students choose their own when they register.
 - Commit result: `imported`, `skipped_existing`, `invalid`.
 
 ### Grade upload (Grades → subject → Upload grades)
@@ -449,26 +456,28 @@ responses). Errors are returned as `{"detail": "message"}`.
 
 | Method & path | Role | Description |
 | --- | --- | --- |
-| `POST /api/auth/register` | public | Register with `student_id`, `password`, `confirm_password` (must be pre-authorized); starts a session |
+| `POST /api/auth/register` | public | Register with `student_id`, `level`, `password`, `confirm_password` (must be pre-authorized); starts a session |
 | `POST /api/auth/login` | public | Sign-in used by the site: `identifier` (Student ID or admin username), `password` |
 | `POST /api/auth/student/login` | public | Student login with `student_id`, `password` |
 | `POST /api/auth/admin/login` | public | Admin login with `username`, `password` |
 | `GET /api/auth/me` | any | Current user + CSRF token, or `401` |
 | `GET /api/auth/portal-status` | public | Whether student login / registration are currently open |
 | `POST /api/auth/logout` | any | End session |
-| `GET /api/admin/export?format=csv\|json&order=id\|marks&student=1` | admin | Everything held about every student except passwords, as a download; repeat `student` (the numeric `id`) to choose students |
+| `GET /api/admin/export?format=csv\|json&order=id\|marks&student=1&level=2` | admin | Everything held about every student except passwords, as a download; `level` limits it to one level and its marks; repeat `student` (the numeric `id`) to choose students |
 | `GET/PUT /api/admin/settings` | admin | Read or change student login / registration switches (`PUT` revokes student sessions when login is turned off) |
-| `GET /api/student/grades` | student | Every subject with its activities and the student's own grades |
+| `GET /api/student/grades` | student | The subjects of the student's level, the ones they retake, and older ones they have grades in |
 | `GET /api/student/subjects` | student | Subject cards: `id`, `subject_name`, `activity_count` |
 | `GET /api/student/subjects/{id}` | student | Subject + activities (`activity_name`, `max_grade`, own `grade` or `null`) |
 | `GET/POST /api/admin/students` | admin | List/search (`?search=`) or add student |
-| `PUT/DELETE /api/admin/students/{id}` | admin | Edit name/Student ID or delete student |
+| `POST /api/admin/students/move` | admin | Put the students in `ids` in `level` |
+| `PUT/DELETE /api/admin/students/{id}` | admin | Edit name/Student ID/level or delete student |
 | `GET /api/admin/students/{id}/grades` | admin | Every subject with one student's grades |
 | `PUT /api/admin/students/{id}/password` | admin | Set a student's password (creates the account if needed, revokes their sessions) |
-| `POST /api/admin/students/import/preview` | admin | Multipart `file` — preview student import |
-| `POST /api/admin/students/import/commit` | admin | Multipart `file` — commit student import |
+| `POST /api/admin/students/import/preview` | admin | Multipart `file`, optional `level` — preview student import |
+| `POST /api/admin/students/import/commit` | admin | Multipart `file`, optional `level` — commit student import |
 | `GET/POST /api/admin/subjects` | admin | List or create subjects |
 | `GET/PUT/DELETE /api/admin/subjects/{id}` | admin | Subject detail (with activities), rename, delete |
+| `PUT/DELETE /api/admin/subjects/{id}/retakers/{student id}` | admin | Add or remove a student from another level who retakes the subject |
 | `POST /api/admin/subjects/{id}/activities` | admin | Add activity (`activity_name`, `max_grade`) |
 | `PUT/DELETE /api/admin/activities/{id}` | admin | Edit activity or delete it |
 | `POST /api/admin/activities/{id}/grades/preview` | admin | Multipart `file` — preview grade upload |

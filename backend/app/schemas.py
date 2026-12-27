@@ -1,8 +1,10 @@
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, field_validator, model_validator
 
 from app.validators import (
+    LEVELS,
     parse_max_grade,
     validate_entity_name,
     validate_full_name,
@@ -11,8 +13,19 @@ from app.validators import (
 )
 
 
+def _check_level(value: object) -> object:
+    if value not in LEVELS or isinstance(value, bool):
+        raise ValueError("Choose a level from 1 to 4.")
+    return value
+
+
+Level = Annotated[int, BeforeValidator(_check_level)]
+MAX_ID = 2**31 - 1  # The largest value PostgreSQL stores in the id columns.
+
+
 class RegisterIn(BaseModel):
     student_id: str
+    level: Level
     password: str
     confirm_password: str
 
@@ -103,6 +116,7 @@ class PortalSettingsIn(BaseModel):
 class StudentIn(BaseModel):
     student_id: str
     full_name: str
+    level: Level | None = None
 
     @field_validator("student_id")
     @classmethod
@@ -113,6 +127,12 @@ class StudentIn(BaseModel):
     @classmethod
     def check_full_name(cls, value: str) -> str:
         return validate_full_name(value)
+
+
+class MoveStudentsIn(BaseModel):
+    ids: list[Annotated[int, Field(ge=1, le=MAX_ID)]] = Field(min_length=1, max_length=20000)
+    # Empty puts students back to having no level, which undoing a move can need.
+    level: Level | None
 
 
 class StudentPasswordIn(BaseModel):
@@ -126,6 +146,7 @@ class StudentPasswordIn(BaseModel):
 
 class SubjectIn(BaseModel):
     subject_name: str
+    level: Level | None = None
 
     @field_validator("subject_name")
     @classmethod

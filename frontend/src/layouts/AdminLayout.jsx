@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import LevelBubble from "../components/LevelBubble.jsx";
 import Footer from "../components/Footer.jsx";
 import Wordmark from "../components/Wordmark.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { LEVELS } from "../lib/levels.js";
 
 const navItems = [
   { to: "/admin/students", label: "Students" },
@@ -61,9 +63,66 @@ function AdminNav() {
   );
 }
 
+const LEVEL_KEY = "nasu-admin-level";
+
+/** The level being worked in, or null for all of them. Kept until the tab is closed. */
+function useWorkingLevel() {
+  const [level, setLevel] = useState(() => {
+    const saved = Number(window.sessionStorage.getItem(LEVEL_KEY));
+    return LEVELS.includes(saved) ? saved : null;
+  });
+  useEffect(() => {
+    window.sessionStorage.setItem(LEVEL_KEY, level ?? "");
+  }, [level]);
+  return [level, setLevel];
+}
+
+function LevelStrip({ level, onChange }) {
+  const options = [
+    ...LEVELS.map((value) => ({ value, label: `Level ${value}`, mark: value })),
+    { value: null, label: "All levels", mark: "A" },
+  ];
+  return (
+    <div className="bg-brand-50">
+      <div
+        role="group"
+        aria-label="Level to work in"
+        className="mx-auto flex max-w-[1280px] items-center gap-x-1 px-4 py-1.5 sm:px-10 md:gap-x-4"
+      >
+        <span className="mr-1 text-slate-500">
+          <span className="md:hidden">Level</span>
+          <span className="max-md:hidden">Working in</span>
+        </span>
+        {options.map(({ value, label, mark }) => {
+          const chosen = level === value;
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={chosen}
+              aria-label={label}
+              onClick={() => onChange(value)}
+              className={`flex min-h-12 min-w-10 items-center justify-center gap-2.5 whitespace-nowrap rounded-lg px-1.5 max-md:px-1 text-[17px] focus:outline-none focus-visible:outline-3 focus-visible:outline-navy-900 ${
+                chosen ? "font-semibold" : "hover:underline hover:underline-offset-4"
+              }`}
+            >
+              <LevelBubble filled={chosen}>{mark}</LevelBubble>
+              {/* On a phone only the last name fits next to the bubbles. */}
+              <span className={value ? "max-md:hidden" : "max-[380px]:hidden"}>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminLayout() {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [level, setLevel] = useWorkingLevel();
+  const hasLevels = /^\/admin\/(students|grades)/.test(pathname) && !pathname.endsWith("/upload");
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
@@ -94,8 +153,9 @@ export default function AdminLayout() {
           </button>
         </div>
       </header>
+      {hasLevels ? <LevelStrip level={level} onChange={setLevel} /> : null}
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-16 pt-8 sm:px-10 sm:pt-12">
-        <Outlet />
+        <Outlet context={{ level, setLevel }} />
       </main>
       <Footer className="mx-auto w-full max-w-[1280px] px-4 sm:px-10" />
     </div>

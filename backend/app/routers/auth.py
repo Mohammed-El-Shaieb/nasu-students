@@ -1,6 +1,7 @@
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -25,6 +26,7 @@ def _student_user_payload(user: User, student: Student) -> dict[str, object]:
         "role": "student",
         "student_id": student.student_id,
         "full_name": student.full_name,
+        "level": student.level,
     }
 
 
@@ -41,7 +43,7 @@ def register_student(
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
-) -> dict[str, object]:
+):
     portal = get_portal_settings(db)
     if not portal.student_registration_enabled:
         raise HTTPException(
@@ -61,6 +63,21 @@ def register_student(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="This Student ID is already registered. Please sign in instead.",
+        )
+
+    # The class list decides. Without a level there, the student's own choice is kept.
+    if student.level is None:
+        student.level = payload.level
+    elif student.level != payload.level:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                "detail": (
+                    "The class list has a different level for this Student ID. "
+                    "Check your ID and level, or ask your administrator."
+                ),
+                "field": "level",
+            },
         )
 
     user = User(
