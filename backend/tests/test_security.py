@@ -146,6 +146,8 @@ def test_ipv6_network_counts_as_one_client(behind_proxy):
 def test_railway_client_address_header_is_detected():
     assert Settings(railway_environment_id="x").trusted_client_ip_header == "X-Real-IP"
     assert Settings(client_ip_header="", railway_environment_id="").trusted_client_ip_header is None
+    assert Settings(vercel="1").trusted_client_ip_header == "X-Real-IP"
+    assert Settings(vercel="1", environment="development").is_production
     configured = Settings(client_ip_header="CF-Connecting-IP", railway_environment_id="x")
     assert configured.trusted_client_ip_header == "CF-Connecting-IP"
 

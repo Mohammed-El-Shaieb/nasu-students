@@ -394,7 +394,22 @@ railway domain --service nasu-students
 On boot the container runs `alembic upgrade head`, then FastAPI serves the API and the built
 frontend. Remove `ADMIN_PASSWORD` from the service after the first deploy.
 
-### Option D — Any container platform (Fly.io, Azure Container Apps, ECS, …)
+### Option D — Vercel
+
+`vercel.json` builds the frontend as static files and runs the API as one Python function
+(`api/index.py`). It needs a PostgreSQL database such as Neon from the Vercel Marketplace.
+
+```bash
+vercel link
+vercel install neon            # adds DATABASE_URL to the project
+vercel env add MAX_UPLOAD_MB   # 4, because Vercel refuses requests over 4.5 MB
+vercel deploy --prod
+```
+
+Migrations run when the function starts. For a new, empty database also set `ADMIN_USERNAME` and
+`ADMIN_PASSWORD` before the first deploy, and remove the password afterwards.
+
+### Option E — Any container platform (Fly.io, Azure Container Apps, ECS, …)
 
 - Build with the included `Dockerfile` (context: `classgrades/`).
 - Provide `DATABASE_URL` (any `postgresql://` URL with the psycopg driver override handled),

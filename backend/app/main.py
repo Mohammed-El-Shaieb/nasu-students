@@ -9,6 +9,7 @@ from sqlalchemy.exc import DataError
 from app.body_limit import BodyLimitMiddleware
 from app.config import settings
 from app.database import SessionLocal
+from app.migrate import upgrade_database
 from app.routers import (
     admin_grades,
     admin_registration_codes,
@@ -24,6 +25,9 @@ logger = logging.getLogger("classgrades")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # Elsewhere the start command applies migrations; Vercel has no such command.
+    if settings.vercel:
+        upgrade_database()
     # Optional first-boot admin seeding from environment variables. Existing admins
     # are never modified, and no public admin registration exists.
     if settings.admin_username and settings.admin_password:

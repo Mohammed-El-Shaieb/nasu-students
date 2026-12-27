@@ -1,4 +1,5 @@
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import User
@@ -37,7 +38,11 @@ def ensure_bootstrap_admin(db: Session, username: str, password: str) -> bool:
     existing = db.scalar(select(User.id).where(User.role == "admin").limit(1))
     if existing is not None:
         return False
-    create_admin(db, username, password)
+    try:
+        create_admin(db, username, password)
+    except IntegrityError:  # another copy of the app starting at the same time was first
+        db.rollback()
+        return False
     return True
 
 

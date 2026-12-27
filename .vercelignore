@@ -1,0 +1,10 @@
+.env
+.env.*
+.venv
+.demo
+node_modules
+frontend/dist
+backend/tests
+*.bundle
+*.dump
+*.sql

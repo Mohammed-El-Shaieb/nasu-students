@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     client_ip_header: str | None = None
     # Provided by Railway to every deployment.
     railway_environment_id: str | None = None
+    # Set to "1" by Vercel in every build and function.
+    vercel: str | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -54,14 +56,14 @@ class Settings(BaseSettings):
 
     @property
     def is_production(self) -> bool:
-        return self.environment.strip().lower() == "production"
+        return self.environment.strip().lower() == "production" or bool(self.vercel)
 
     @property
     def trusted_client_ip_header(self) -> str | None:
         if self.client_ip_header:
             return self.client_ip_header.strip()
-        # Railway's edge overwrites X-Real-IP on every public request.
-        return "X-Real-IP" if self.railway_environment_id else None
+        # Railway's edge and Vercel both overwrite X-Real-IP on every public request.
+        return "X-Real-IP" if self.railway_environment_id or self.vercel else None
 
     @property
     def frontend_dist_path(self) -> Path:
