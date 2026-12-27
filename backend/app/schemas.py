@@ -6,6 +6,7 @@ from app.validators import (
     parse_max_grade,
     validate_entity_name,
     validate_full_name,
+    validate_password,
     validate_student_id,
 )
 
@@ -23,13 +24,7 @@ class RegisterIn(BaseModel):
     @field_validator("password")
     @classmethod
     def check_password(cls, value: str) -> str:
-        if not value:
-            raise ValueError("Password is required.")
-        if len(value) < 8:
-            raise ValueError("Password must be at least 8 characters.")
-        if len(value) > 128:
-            raise ValueError("Password must be 128 characters or fewer.")
-        return value
+        return validate_password(value)
 
     @model_validator(mode="after")
     def check_password_confirmation(self) -> "RegisterIn":
@@ -96,6 +91,15 @@ class StudentIn(BaseModel):
     @classmethod
     def check_full_name(cls, value: str) -> str:
         return validate_full_name(value)
+
+
+class StudentPasswordIn(BaseModel):
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value: str) -> str:
+        return validate_password(value)
 
 
 class SubjectIn(BaseModel):

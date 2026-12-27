@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   CircleAlert,
+  KeyRound,
   LoaderCircle,
   Pencil,
   Plus,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import StudentFormModal from "../../components/admin/StudentFormModal.jsx";
+import StudentPasswordModal from "../../components/admin/StudentPasswordModal.jsx";
 import ImportStudentsModal from "../../components/admin/ImportStudentsModal.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
@@ -48,6 +50,7 @@ export default function AdminStudentsPage() {
 
   const [formState, setFormState] = useState(null); // { student: object | null }
   const [importOpen, setImportOpen] = useState(false);
+  const [passwordTarget, setPasswordTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -279,6 +282,15 @@ export default function AdminStudentsPage() {
                         </button>
                         <button
                           type="button"
+                          className="icon-button"
+                          onClick={() => setPasswordTarget(student)}
+                          aria-label={`Set password for ${student.full_name}`}
+                          title="Set password"
+                        >
+                          <KeyRound size={16} />
+                        </button>
+                        <button
+                          type="button"
                           className="icon-button icon-button-danger"
                           onClick={() => setDeleteTarget(student)}
                           aria-label={`Delete ${student.full_name}`}
@@ -300,6 +312,14 @@ export default function AdminStudentsPage() {
         <StudentFormModal
           student={formState.student}
           onClose={() => setFormState(null)}
+          onSaved={reload}
+        />
+      ) : null}
+
+      {passwordTarget ? (
+        <StudentPasswordModal
+          student={passwordTarget}
+          onClose={() => setPasswordTarget(null)}
           onSaved={reload}
         />
       ) : null}

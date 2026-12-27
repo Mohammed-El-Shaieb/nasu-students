@@ -1,4 +1,5 @@
 import { useEffect, useId } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 export default function Modal({
@@ -29,7 +30,9 @@ export default function Modal({
 
   if (!open) return null;
 
-  return (
+  // Rendered on <body>: the pages' entry animation leaves a transform behind, which would
+  // otherwise anchor this "fixed" overlay to the full page height instead of the screen.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
         className="absolute inset-0 animate-fade-in bg-navy-950/50 backdrop-blur-[2px]"
@@ -70,6 +73,7 @@ export default function Modal({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

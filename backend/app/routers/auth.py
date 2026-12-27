@@ -11,6 +11,7 @@ from app.deps import get_session_ctx
 from app.models import Student, User, UserSession
 from app.schemas import AdminLoginIn, RegisterIn, StudentLoginIn
 from app.security import hash_password, hash_token, verify_dummy_password, verify_password
+from app.services.login_throttle import clear_attempts, register_attempt
 from app.services.portal import get_portal_settings
 from app.services.sessions import end_session, start_session
 
@@ -86,6 +87,7 @@ def login_student(
             detail="Student sign-in is currently disabled by the administrator.",
         )
 
+    register_attempt("student", payload.student_id)
     user = db.scalar(
         select(User).where(
             User.role == "student", User.student_id == payload.student_id
@@ -110,6 +112,7 @@ def login_student(
             detail="Invalid Student ID or password.",
         )
 
+    clear_attempts("student", payload.student_id)
     csrf_token = start_session(db, user, request, response)
     return {**_student_user_payload(user, student), "csrf_token": csrf_token}
 
@@ -121,6 +124,7 @@ def login_admin(
     response: Response,
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    register_attempt("admin", payload.username)
     user = db.scalar(
         select(User).where(User.role == "admin", User.username == payload.username)
     )
@@ -136,6 +140,7 @@ def login_admin(
             detail="Invalid username or password.",
         )
 
+    clear_attempts("admin", payload.username)
     csrf_token = start_session(db, user, request, response)
     return {"role": "admin", "username": user.username, "csrf_token": csrf_token}
 

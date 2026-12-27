@@ -51,6 +51,16 @@ def validate_student_id(value: str) -> str:
     return text
 
 
+def validate_password(value: str) -> str:
+    if not value:
+        raise ValueError("Password is required.")
+    if len(value) < 8:
+        raise ValueError("Password must be at least 8 characters.")
+    if len(value) > 128:
+        raise ValueError("Password must be 128 characters or fewer.")
+    return value
+
+
 def validate_full_name(value: str) -> str:
     text = normalize_full_name(value)
     if not text:
