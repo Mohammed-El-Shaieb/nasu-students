@@ -1,0 +1,39 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+#
+# Deploy from the repository root with the Blueprint / render.yaml flow.
+# Set ADMIN_PASSWORD in the Render dashboard when prompted (it is marked sync: false).
+# After the first successful boot you can remove ADMIN_PASSWORD from the service;
+# the admin account persists in the database.
+
+databases:
+  - name: classgrades-db
+    databaseName: classgrades
+    user: classgrades
+    plan: free
+
+services:
+  - type: web
+    name: classgrades
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: classgrades-db
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SESSION_COOKIE_NAME
+        value: classgrades_session
+      - key: SESSION_IDLE_MINUTES
+        value: "30"
+      - key: MAX_UPLOAD_MB
+        value: "5"
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
