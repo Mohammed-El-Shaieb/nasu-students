@@ -13,6 +13,7 @@ from app.services.spreadsheets import (
     commit_students,
     preview_students,
 )
+from app.services.registration_codes import code_status
 
 router = APIRouter(prefix="/api/admin/students", tags=["admin-students"])
 
@@ -27,6 +28,12 @@ def _serialize_student(student: Student, is_registered: bool) -> dict[str, objec
         "student_id": student.student_id,
         "full_name": student.full_name,
         "is_registered": bool(is_registered),
+        "registration_code_status": code_status(student),
+        "registration_code_expires_at": (
+            student.registration_code_expires_at.isoformat()
+            if student.registration_code_expires_at
+            else None
+        ),
         "created_at": student.created_at.isoformat() if student.created_at else None,
     }
 

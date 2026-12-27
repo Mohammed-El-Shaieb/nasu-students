@@ -17,8 +17,9 @@ PostgreSQL** on the backend.
 ## Features
 
 ### Students
-- Self-registration with **Student ID + Password + Confirm Password** only (no email).
+- Self-registration with **Student ID + Registration code + Password** (no email).
   - Only Student IDs already authorized by the administrator can register.
+  - The one-time registration code comes from the administrator and proves the ID is theirs.
   - Each Student ID can register once; passwords must be at least 8 characters.
 - Sign in / sign out with clear validation messages.
 - Dashboard showing rounded subject cards (subject name + number of graded activities).
@@ -32,6 +33,10 @@ PostgreSQL** on the backend.
 - **Students Management** (only section 1):
   - View, search (name or Student ID), add, edit (name and Student ID), and delete students.
   - Registration status (Registered / Not Registered) for every student.
+  - **Registration codes**: create a one-time code for one student (ticket icon) or for every
+    unregistered student at once, with a CSV download to hand out. Codes are shown once, expire after
+    14 days (configurable), and are replaced by creating a new one. A student without a code cannot
+    register; accounts that already exist are unaffected.
   - Manual add, plus Excel/CSV import with row-by-row preview, validation, and reasons for
     invalid rows. Existing students are **never silently overwritten** — they are skipped.
   - **Uploading the class roster (IDs + names):** use *Import Excel* on Students Management to
@@ -58,6 +63,8 @@ PostgreSQL** on the backend.
 
 ### Security
 - Passwords hashed with **Argon2id**.
+- **Registration codes**: about 59 random bits, stored only as a SHA-256 hash, cleared on use. After 10
+  wrong codes for a student, their registration pauses for 15 minutes. A new code lifts the pause.
 - **Server-side sessions** stored in PostgreSQL (only a SHA-256 hash of the session token is
   stored; the raw token lives only in the cookie).
 - Cookie: `HttpOnly`, `SameSite=Lax`, `Secure` configurable via `COOKIE_SECURE` (must be `true`
@@ -128,7 +135,7 @@ Interactive API docs are available at `/api/docs`.
 
 | Table | Purpose |
 | --- | --- |
-| `students` | Authorized students: `id` (surrogate PK), `student_id` (unique, editable, cascades), `full_name`, `created_at` |
+| `students` | Authorized students: `id` (surrogate PK), `student_id` (unique, editable, cascades), `full_name`, `created_at`, registration code hash, expiry, and failure count |
 | `users` | Login accounts: role `student` or `admin`; Argon2 password hash; student accounts link to `students.id` |
 | `user_sessions` | Server-side sessions: SHA-256 token hash, CSRF token, expiry timestamps; cascades with user |
 | `subjects` | Subject name (case-insensitive unique) |
@@ -376,6 +383,7 @@ frontend. Remove `ADMIN_PASSWORD` from the service after the first deploy.
 | `SESSION_IDLE_MINUTES` | `30` | Sliding idle timeout for sessions. |
 | `SESSION_ABSOLUTE_HOURS` | `12` | Hard cap on session lifetime regardless of activity. |
 | `MAX_UPLOAD_MB` | `5` | Maximum upload size for Excel/CSV files. |
+| `REGISTRATION_CODE_DAYS` | `14` | Days until a new registration code expires (1 to 365). |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | unset | Optional first-boot admin bootstrap, only used when no admin exists. Unset after the admin is created. |
 | `FRONTEND_DIST` | `../frontend/dist` | Optional override for the built frontend directory. |
 
@@ -394,7 +402,7 @@ responses). Errors are returned as `{"detail": "message"}`.
 
 | Method & path | Role | Description |
 | --- | --- | --- |
-| `POST /api/auth/register` | public | Register with `student_id`, `password`, `confirm_password` (must be pre-authorized); starts a session |
+| `POST /api/auth/register` | public | Register with `student_id`, `registration_code`, `password`, `confirm_password` (must be pre-authorized); starts a session |
 | `POST /api/auth/student/login` | public | Student login with `student_id`, `password` |
 | `POST /api/auth/admin/login` | public | Admin login with `username`, `password` |
 | `GET /api/auth/me` | any | Current user + CSRF token, or `401` |
@@ -403,6 +411,8 @@ responses). Errors are returned as `{"detail": "message"}`.
 | `GET/PUT /api/admin/settings` | admin | Read or change student login / registration switches (`PUT` revokes student sessions when login is turned off) |
 | `GET /api/student/subjects` | student | Subject cards: `id`, `subject_name`, `activity_count` |
 | `GET /api/student/subjects/{id}` | student | Subject + activities (`activity_name`, `max_grade`, own `grade` or `null`) |
+| `POST /api/admin/students/{id}/registration-code` | admin | Create or replace one unregistered student's code |
+| `POST /api/admin/students/registration-codes` | admin | Create codes for unregistered students without a working one (`replace_active` replaces all) |
 | `GET/POST /api/admin/students` | admin | List/search (`?search=`) or add student |
 | `PUT/DELETE /api/admin/students/{id}` | admin | Edit name/Student ID or delete student |
 | `POST /api/admin/students/import/preview` | admin | Multipart `file` — preview student import |

@@ -265,8 +265,8 @@ export default function AdminSettingsPage() {
         <p className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-400">
           <Info size={14} className="mt-px shrink-0" />
           <span>
-            Only Student IDs on the authorized list can register. Upload Student IDs and full
-            names under{" "}
+            Only Student IDs on the authorized list can register, each with a one-time
+            registration code. Upload students and create codes under{" "}
             <Link
               to="/admin/students"
               className="font-semibold text-brand-600 underline-offset-2 hover:text-brand-700 hover:underline"

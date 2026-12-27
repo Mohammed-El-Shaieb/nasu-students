@@ -12,6 +12,7 @@ from app.models import Student, User, UserSession
 from app.schemas import AdminLoginIn, RegisterIn, StudentLoginIn
 from app.security import hash_password, hash_token, verify_dummy_password, verify_password
 from app.services.portal import get_portal_settings
+from app.services.registration_codes import check_code, clear_code, invalid_code_error
 from app.services.sessions import end_session, start_session
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -39,12 +40,12 @@ def register_student(
             detail="Student registration is currently closed by the administrator.",
         )
 
-    student = db.scalar(select(Student).where(Student.student_id == payload.student_id))
+    # Locked so that a code is used once and every wrong guess is counted.
+    student = db.scalar(
+        select(Student).where(Student.student_id == payload.student_id).with_for_update()
+    )
     if student is None or not student.is_authorized:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="This Student ID is not authorized to register. Contact your class administrator.",
-        )
+        raise invalid_code_error()
 
     existing = db.scalar(select(User.id).where(User.student_id == student.student_id))
     if existing is not None:
@@ -52,6 +53,9 @@ def register_student(
             status_code=status.HTTP_409_CONFLICT,
             detail="This Student ID is already registered. Please sign in instead.",
         )
+
+    check_code(db, student, payload.registration_code)
+    clear_code(student)
 
     user = User(
         student_id=student.student_id,

@@ -14,6 +14,7 @@ export default function RegisterPage() {
   const registrationDisabled = portal.loaded && !portal.student_registration_enabled;
 
   const [studentId, setStudentId] = useState("");
+  const [registrationCode, setRegistrationCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
@@ -36,6 +37,7 @@ export default function RegisterPage() {
     if (registrationDisabled || submitting) return;
     const nextErrors = {};
     if (!studentId.trim()) nextErrors.studentId = "Student ID is required.";
+    if (!registrationCode.trim()) nextErrors.registrationCode = "Registration code is required.";
     if (!password) nextErrors.password = "Password is required.";
     else if (password.length < 8) nextErrors.password = "Password must be at least 8 characters.";
     if (!confirmPassword) nextErrors.confirmPassword = "Please confirm your password.";
@@ -46,7 +48,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     setServerError("");
     try {
-      await registerStudent(studentId.trim(), password, confirmPassword);
+      await registerStudent(studentId.trim(), registrationCode.trim(), password, confirmPassword);
       navigate("/dashboard", { replace: true });
     } catch (error) {
       setServerError(errorMessage(error));
@@ -64,14 +66,15 @@ export default function RegisterPage() {
           Create your account
         </h2>
         <p className="mt-2 text-[15px] leading-relaxed text-slate-500">
-          Use the Student ID authorized by your class administrator. No email address is needed.
+          Use your Student ID and the registration code from your class administrator. No email address
+          is needed.
         </p>
 
         <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-600">
           <ShieldCheck size={17} className="mt-0.5 shrink-0 text-brand-600" />
           <span>
-            Your Student ID must be on your administrator&apos;s uploaded student list. Your
-            registered name appears on your dashboard.
+            The code proves the account is yours and works once. If you don&apos;t have one, or it
+            has expired, ask your class administrator.
           </span>
         </div>
 
@@ -119,6 +122,43 @@ export default function RegisterPage() {
                 {errors.studentId}
               </p>
             ) : null}
+          </div>
+
+          <div>
+            <label htmlFor="register-code" className="field-label">
+              Registration code
+            </label>
+            <input
+              id="register-code"
+              name="registration_code"
+              type="text"
+              value={registrationCode}
+              onChange={(event) => {
+                setRegistrationCode(event.target.value);
+                clearError("registrationCode");
+              }}
+              className={`field-input font-mono uppercase placeholder:normal-case ${errors.registrationCode ? "field-input-error" : ""}`}
+              placeholder="e.g. ABCD-2345-EFGH"
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={50}
+              disabled={formDisabled}
+              aria-invalid={errors.registrationCode ? "true" : undefined}
+              aria-describedby={
+                errors.registrationCode ? "register-code-error" : "register-code-hint"
+              }
+            />
+            {errors.registrationCode ? (
+              <p id="register-code-error" className="field-error">
+                {errors.registrationCode}
+              </p>
+            ) : (
+              <p id="register-code-hint" className="field-hint">
+                12 letters and numbers. Capitals and dashes don&apos;t matter.
+              </p>
+            )}
           </div>
 
           <PasswordField

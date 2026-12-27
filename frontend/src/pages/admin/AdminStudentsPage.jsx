@@ -6,18 +6,20 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Ticket,
   Trash2,
   Upload,
   UserRound,
   Users,
   X,
 } from "lucide-react";
+import RegistrationCodesModal from "../../components/admin/RegistrationCodesModal.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import StudentFormModal from "../../components/admin/StudentFormModal.jsx";
 import ImportStudentsModal from "../../components/admin/ImportStudentsModal.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
-import { errorMessage, pluralize } from "../../lib/format.js";
+import { errorMessage, formatDate, pluralize } from "../../lib/format.js";
 
 function TableSkeleton() {
   return (
@@ -37,6 +39,13 @@ function TableSkeleton() {
   );
 }
 
+function codeStatusText(student) {
+  if (student.registration_code_status === "active") {
+    return `Code expires ${formatDate(student.registration_code_expires_at)}`;
+  }
+  return student.registration_code_status === "expired" ? "Code expired" : "No code yet";
+}
+
 export default function AdminStudentsPage() {
   const toast = useToast();
 
@@ -46,6 +55,7 @@ export default function AdminStudentsPage() {
   const [search, setSearch] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
+  const [codesTarget, setCodesTarget] = useState(null); // { student: object | null }
   const [formState, setFormState] = useState(null); // { student: object | null }
   const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -113,6 +123,14 @@ export default function AdminStudentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setCodesTarget({ student: null })}
+          >
+            <Ticket size={16} />
+            Registration codes
+          </button>
           <button
             type="button"
             className="btn btn-secondary"
@@ -260,14 +278,30 @@ export default function AdminStudentsPage() {
                           Registered
                         </span>
                       ) : (
-                        <span className="badge bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/10">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          Not Registered
-                        </span>
+                        <>
+                          <span className="badge bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/10">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                            Not Registered
+                          </span>
+                          <span className="mt-1 block text-xs text-slate-500">
+                            {codeStatusText(student)}
+                          </span>
+                        </>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right sm:px-6">
                       <div className="flex items-center justify-end gap-0.5">
+                        {!student.is_registered ? (
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => setCodesTarget({ student })}
+                            aria-label={`Create registration code for ${student.full_name}`}
+                            title="Create registration code"
+                          >
+                            <Ticket size={16} />
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className="icon-button"
@@ -295,6 +329,14 @@ export default function AdminStudentsPage() {
           </div>
         ) : null}
       </div>
+
+      {codesTarget ? (
+        <RegistrationCodesModal
+          student={codesTarget.student}
+          onClose={() => setCodesTarget(null)}
+          onIssued={reload}
+        />
+      ) : null}
 
       {formState ? (
         <StudentFormModal

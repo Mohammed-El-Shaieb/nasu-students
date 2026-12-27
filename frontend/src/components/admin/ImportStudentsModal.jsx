@@ -252,7 +252,7 @@ export default function ImportStudentsModal({ onClose, onImported }) {
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
             {result.imported > 0
-              ? "Imported students are now authorized to register with their Student ID."
+              ? "Next, use Registration codes on the Students page to create the codes they need to register."
               : "Every valid Student ID in this file was already on the authorized list."}
           </p>
 

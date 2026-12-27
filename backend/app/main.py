@@ -7,7 +7,14 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app.config import settings
 from app.database import SessionLocal
-from app.routers import admin_grades, admin_settings, admin_students, auth, student
+from app.routers import (
+    admin_grades,
+    admin_registration_codes,
+    admin_settings,
+    admin_students,
+    auth,
+    student,
+)
 from app.services.admins import ensure_bootstrap_admin
 
 logger = logging.getLogger("classgrades")
@@ -42,6 +49,7 @@ app = FastAPI(
 _FIELD_LABELS = {
     "student_id": "Student ID",
     "full_name": "Full Name",
+    "registration_code": "Registration code",
     "password": "Password",
     "confirm_password": "Confirm Password",
     "username": "Username",
@@ -102,6 +110,7 @@ async def security_headers(request: Request, call_next):
 app.include_router(auth.router)
 app.include_router(student.router)
 app.include_router(admin_students.router)
+app.include_router(admin_registration_codes.router)
 app.include_router(admin_grades.router)
 app.include_router(admin_settings.router)
 
