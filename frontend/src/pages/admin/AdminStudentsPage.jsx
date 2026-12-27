@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
-import ExportGrades from "../../components/admin/ExportGrades.jsx";
+import ExportDataModal from "../../components/admin/ExportDataModal.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import LoadError from "../../components/LoadError.jsx";
 import StudentFormModal from "../../components/admin/StudentFormModal.jsx";
@@ -28,6 +28,7 @@ export default function AdminStudentsPage() {
 
   const [formState, setFormState] = useState(null); // { student: object | null }
   const [importOpen, setImportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -111,6 +112,9 @@ export default function AdminStudentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
+          <button type="button" className="btn btn-secondary" onClick={() => setExportOpen(true)}>
+            Export all data
+          </button>
           <button type="button" className="btn btn-secondary" onClick={() => setImportOpen(true)}>
             Import list
           </button>
@@ -123,8 +127,6 @@ export default function AdminStudentsPage() {
           </button>
         </div>
       </div>
-
-      <ExportGrades />
 
       <div className="mb-4 mt-8 flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="w-full max-w-[460px]">
@@ -289,6 +291,8 @@ export default function AdminStudentsPage() {
       {importOpen ? (
         <ImportStudentsModal onClose={() => setImportOpen(false)} onImported={reload} />
       ) : null}
+
+      {exportOpen ? <ExportDataModal onClose={() => setExportOpen(false)} /> : null}
 
       {deleteTarget ? (
         <ConfirmDialog

@@ -1,8 +1,8 @@
-"""Download of every student with their grades."""
+"""Download of everything held about every student, except passwords."""
 
 import csv
 import json
-from datetime import date
+from datetime import date, datetime, timezone
 from enum import StrEnum
 from io import StringIO
 
@@ -23,14 +23,24 @@ class ExportFormat(StrEnum):
     json = "json"
 
 
+class ExportOrder(StrEnum):
+    id = "id"
+    marks = "marks"
+
+
 def _safe_cell(value: str) -> str:
     """Keep a spreadsheet from running text that looks like a formula."""
     return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
 
 
+def _utc_text(value: datetime | None) -> str:
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M") if value else ""
+
+
 @router.get("/export")
 def export_grades(
     format: ExportFormat,
+    order: ExportOrder = ExportOrder.id,
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -44,6 +54,26 @@ def export_grades(
         (grade.student_id, grade.activity_id): grade.grade for grade in db.scalars(select(Grade))
     }
 
+    registered_at = dict(
+        db.execute(select(User.student_id, User.created_at).where(User.role == "student")).all()
+    )
+
+    # Totals count only the activities the student has a mark for. No marks means no total.
+    totals = {}
+    for student in students:
+        marked = [
+            (grades[student.student_id, activity.id], activity.max_grade)
+            for activity, _name in activities
+            if (student.student_id, activity.id) in grades
+        ]
+        if marked:
+            totals[student.student_id] = tuple(sum(column) for column in zip(*marked))
+    if order is ExportOrder.marks:
+        # Stable, so equal totals stay in Student ID order. Students without marks go last.
+        students = sorted(
+            students, key=lambda s: totals.get(s.student_id, (-1,))[0], reverse=True
+        )
+
     if format is ExportFormat.csv:
         buffer = StringIO()
         writer = csv.writer(buffer)
@@ -55,12 +85,19 @@ def export_grades(
                 )
                 for activity, subject in activities
             ]
+            + ["Total", "Total out of", "Account", "Registered at (UTC)", "Added at (UTC)"]
         )
         for student in students:
             row = [_safe_cell(student.student_id), _safe_cell(student.full_name)]
             for activity, _name in activities:
                 grade = grades.get((student.student_id, activity.id))
                 row.append("" if grade is None else decimal_text(grade))
+            row += [decimal_text(n) for n in totals.get(student.student_id, ())] or ["", ""]
+            row += [
+                "Registered" if student.student_id in registered_at else "Not registered",
+                _utc_text(registered_at.get(student.student_id)),
+                _utc_text(student.created_at),
+            ]
             writer.writerow(row)
         # The byte order mark makes Excel read Arabic names correctly.
         content = buffer.getvalue().encode("utf-8-sig")
@@ -80,10 +117,18 @@ def export_grades(
                     for activity, subject in activities
                     for grade in [grades.get((student.student_id, activity.id))]
                 ],
+                "total": None if total is None else decimal_number(total),
+                "total_out_of": None if out_of is None else decimal_number(out_of),
+                "is_registered": student.student_id in registered_at,
+                "registered_at": registered_at.get(student.student_id),
+                "added_at": student.created_at,
             }
             for student in students
+            for total, out_of in [totals.get(student.student_id, (None, None))]
         ]
-        content = json.dumps(data, ensure_ascii=False, indent=2).encode()
+        content = json.dumps(
+            data, ensure_ascii=False, indent=2, default=datetime.isoformat
+        ).encode()
         media_type = "application/json"
 
     filename = f"nasu-students-{date.today().isoformat()}.{format}"
