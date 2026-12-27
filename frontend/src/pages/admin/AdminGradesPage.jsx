@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -43,6 +43,7 @@ export default function AdminGradesPage() {
   const [formState, setFormState] = useState(null); // { subject: object | null }
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const headingRef = useRef(null);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -74,6 +75,8 @@ export default function AdminGradesPage() {
       toast.success("Subject deleted.");
       setDeleteTarget(null);
       reload();
+      // The row that opened the dialog is about to disappear, so give focus a place to land.
+      headingRef.current?.focus({ preventScroll: true });
     } catch (requestError) {
       toast.error(errorMessage(requestError));
     } finally {
@@ -93,7 +96,11 @@ export default function AdminGradesPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow text-brand-600">Grades management</p>
-          <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.75rem]">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="mt-1.5 font-display text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.75rem] outline-none"
+          >
             Grades
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
@@ -203,7 +210,7 @@ export default function AdminGradesPage() {
                 </p>
 
                 <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-slate-500">
                     Created {formatDate(subject.created_at)}
                   </span>
                   <Link

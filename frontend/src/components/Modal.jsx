@@ -1,6 +1,7 @@
 import { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useDialogFocus } from "../lib/useDialogFocus.js";
 
 export default function Modal({
   open,
@@ -13,6 +14,7 @@ export default function Modal({
   disableClose = false,
 }) {
   const titleId = useId();
+  const dialogRef = useDialogFocus(open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -40,10 +42,12 @@ export default function Modal({
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative z-10 flex max-h-[92vh] w-full animate-scale-in flex-col overflow-hidden rounded-t-2xl bg-white shadow-modal sm:rounded-2xl ${size}`}
+        className={`relative z-10 flex outline-none max-h-[92vh] w-full animate-scale-in flex-col overflow-hidden rounded-t-2xl bg-white shadow-modal sm:rounded-2xl ${size}`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">

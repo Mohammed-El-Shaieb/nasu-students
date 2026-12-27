@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -18,6 +18,16 @@ import ImportGradesModal from "../../components/admin/ImportGradesModal.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { api } from "../../lib/api.js";
 import { errorMessage, formatDate, formatNumber, pluralize } from "../../lib/format.js";
+
+function GradesBadge({ count }) {
+  return count > 0 ? (
+    <span className="badge bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-600/10">
+      {pluralize(count, "grade")} uploaded
+    </span>
+  ) : (
+    <span className="badge bg-slate-100 text-slate-500">0 grades uploaded</span>
+  );
+}
 
 function SubjectPageSkeleton() {
   return (
@@ -67,6 +77,7 @@ export default function AdminSubjectPage() {
   const [uploadActivity, setUploadActivity] = useState(null);
   const [deleteActivity, setDeleteActivity] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const headingRef = useRef(null);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -95,6 +106,8 @@ export default function AdminSubjectPage() {
       toast.success("Activity deleted.");
       setDeleteActivity(null);
       reload();
+      // The row that opened the dialog is about to disappear, so give focus a place to land.
+      headingRef.current?.focus({ preventScroll: true });
     } catch (requestError) {
       toast.error(errorMessage(requestError));
     } finally {
@@ -157,7 +170,11 @@ export default function AdminSubjectPage() {
       <div className="mt-5 flex animate-fade-up flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="eyebrow text-brand-600">Subject</p>
-          <h1 className="mt-1.5 break-words font-display text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.9rem]">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="mt-1.5 break-words outline-none font-display text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.9rem]"
+          >
             {subject.subject_name}
           </h1>
           <p className="mt-2 text-sm text-slate-500">
@@ -221,14 +238,16 @@ export default function AdminSubjectPage() {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] text-left text-sm">
+          // Sized by the card, not the screen, because the sidebar also takes width. When it is
+          // narrow, the middle columns fold under the activity name so the actions stay in view.
+          <div className="@container overflow-x-auto">
+            <table className="w-full text-left text-sm">
               <thead className="table-head">
                 <tr>
                   <th scope="col" className="px-5 py-3.5 sm:px-6">Activity</th>
-                  <th scope="col" className="px-3 py-3.5">Max Grade</th>
-                  <th scope="col" className="px-3 py-3.5">Grades Uploaded</th>
-                  <th scope="col" className="px-3 py-3.5">Created</th>
+                  <th scope="col" className="hidden px-3 py-3.5 @min-[800px]:table-cell">Max Grade</th>
+                  <th scope="col" className="hidden px-3 py-3.5 @min-[800px]:table-cell">Grades Uploaded</th>
+                  <th scope="col" className="hidden px-3 py-3.5 @min-[800px]:table-cell">Created</th>
                   <th scope="col" className="px-5 py-3.5 text-right sm:px-6">Actions</th>
                 </tr>
               </thead>
@@ -236,51 +255,57 @@ export default function AdminSubjectPage() {
                 {subject.activities.map((activity) => (
                   <tr key={activity.id} className="transition hover:bg-slate-50/70">
                     <td className="px-5 py-4 sm:px-6">
-                      <span className="font-semibold text-navy-900">{activity.activity_name}</span>
+                      <span className="wrap-anywhere font-semibold text-navy-900">
+                        {activity.activity_name}
+                      </span>
+                      <div className="mt-1.5 space-y-1.5 @min-[800px]:hidden">
+                        <p className="text-xs leading-relaxed text-slate-500">
+                          Max grade {formatNumber(activity.max_grade)}
+                          <br />
+                          Created {formatDate(activity.created_at)}
+                        </p>
+                        <GradesBadge count={activity.grades_count} />
+                      </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-4 font-semibold tabular-nums text-navy-900">
+                    <td className="hidden whitespace-nowrap px-3 py-4 font-semibold tabular-nums text-navy-900 @min-[800px]:table-cell">
                       {formatNumber(activity.max_grade)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-4">
-                      {activity.grades_count > 0 ? (
-                        <span className="badge bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-600/10">
-                          {pluralize(activity.grades_count, "grade")} uploaded
-                        </span>
-                      ) : (
-                        <span className="badge bg-slate-100 text-slate-500">0 grades uploaded</span>
-                      )}
+                    <td className="hidden whitespace-nowrap px-3 py-4 @min-[800px]:table-cell">
+                      <GradesBadge count={activity.grades_count} />
                     </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-slate-500">
+                    <td className="hidden whitespace-nowrap px-3 py-4 text-slate-500 @min-[800px]:table-cell">
                       {formatDate(activity.created_at)}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-4 sm:px-6">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="whitespace-nowrap py-4 pl-1 pr-5 align-top sm:pr-6 @min-[800px]:align-middle">
+                      <div className="flex flex-col items-end gap-1.5 @min-[800px]:flex-row @min-[800px]:items-center @min-[800px]:justify-end">
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-200 hover:bg-brand-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-200 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-600 focus-visible:ring-4 focus-visible:ring-brand-500/15"
                           onClick={() => setUploadActivity(activity)}
                         >
                           <Upload size={13} />
                           {activity.grades_count > 0 ? "Update Grades" : "Upload Grades"}
                         </button>
-                        <button
-                          type="button"
-                          className="icon-button h-8 w-8"
-                          onClick={() => setActivityForm({ activity })}
-                          aria-label={`Edit ${activity.activity_name}`}
-                          title="Edit activity"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-button icon-button-danger h-8 w-8"
-                          onClick={() => setDeleteActivity(activity)}
-                          aria-label={`Delete ${activity.activity_name}`}
-                          title="Delete activity"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="icon-button h-8 w-8"
+                            onClick={() => setActivityForm({ activity })}
+                            aria-label={`Edit ${activity.activity_name}`}
+                            title="Edit activity"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button icon-button-danger h-8 w-8"
+                            onClick={() => setDeleteActivity(activity)}
+                            aria-label={`Delete ${activity.activity_name}`}
+                            title="Delete activity"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -291,7 +316,7 @@ export default function AdminSubjectPage() {
         )}
       </div>
 
-      <p className="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-slate-400">
+      <p className="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
         <Info size={14} className="mt-px shrink-0" />
         Upload a separate Excel or CSV file for each activity. Uploading grades again updates
         existing records without creating duplicates and never removes grades missing from the

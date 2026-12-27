@@ -20,7 +20,7 @@ function sidebarLinkClass({ isActive }) {
 }
 
 function mobileTabClass({ isActive }) {
-  return `inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15 ${
+  return `inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15 sm:gap-2 sm:px-3.5 ${
     isActive ? "bg-brand-600 text-white shadow-sm" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
   }`;
 }

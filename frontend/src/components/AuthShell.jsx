@@ -143,7 +143,7 @@ export default function AuthShell({ audience = "student", children }) {
         <div className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-8 sm:py-10">
           {children}
         </div>
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-slate-500">
           Protected by secure sessions · NASU Students
         </p>
       </div>

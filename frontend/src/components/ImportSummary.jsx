@@ -10,7 +10,7 @@ export function SummaryTile({ label, value, tone = "slate" }) {
   return (
     <div className={`rounded-xl border px-3.5 py-3 ${TONES[tone] || TONES.slate}`}>
       <p className="font-display text-2xl font-bold leading-none tabular-nums">{value}</p>
-      <p className="mt-1.5 text-xs font-semibold opacity-80">{label}</p>
+      <p className="mt-1.5 text-xs font-semibold">{label}</p>
     </div>
   );
 }
