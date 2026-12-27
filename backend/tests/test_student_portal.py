@@ -213,3 +213,27 @@ def test_grades_page_lists_every_subject_with_only_own_grades(admin):
 
     assert new_client().get("/api/student/grades").status_code == 401
     assert admin.get("/api/student/grades").status_code == 403
+
+
+def test_admin_views_the_grades_of_one_student(admin):
+    add_student(admin, "20250123", "Mohamed")
+    add_student(admin, "20250124", "Ahmed")
+    subject = make_subject(admin, "DBMS")
+    lab = make_activity(admin, subject["id"], "Lab 1", 10)
+    make_activity(admin, subject["id"], "Quiz 1", 15)
+    upload_grades(admin, lab["id"], [["20250123", "Mohamed", 8], ["20250124", "Ahmed", 9]])
+    ids = {s["student_id"]: s["id"] for s in admin.get("/api/admin/students").json()}
+    url = f"/api/admin/students/{ids['20250124']}/grades"
+
+    (dbms,) = admin.get(url).json()
+    assert dbms["subject_name"] == "DBMS"
+    assert [(a["activity_name"], a["grade"], a["max_grade"]) for a in dbms["activities"]] == [
+        ("Lab 1", 9.0, 10.0),
+        ("Quiz 1", None, 15.0),
+    ]
+
+    assert admin.get("/api/admin/students/999999/grades").status_code == 404
+    student = new_client()
+    assert register_student(student, "20250123").status_code == 201
+    assert student.get(url).status_code == 403
+    assert new_client().get(url).status_code == 401

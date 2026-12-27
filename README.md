@@ -35,6 +35,7 @@ PostgreSQL** on the backend.
 - **Students Management** (only section 1):
   - View, search (name or Student ID), add, edit (name and Student ID), and delete students.
   - Registration status (Registered / Not Registered) for every student.
+  - **View grades**: all of one student's marks by subject, with their total.
   - Manual add, plus Excel/CSV import with row-by-row preview, validation, and reasons for
     invalid rows. Existing students are **never silently overwritten** — they are skipped.
   - **Uploading the class roster (IDs + names):** use *Import list* on the Students page to
@@ -462,6 +463,7 @@ responses). Errors are returned as `{"detail": "message"}`.
 | `GET /api/student/subjects/{id}` | student | Subject + activities (`activity_name`, `max_grade`, own `grade` or `null`) |
 | `GET/POST /api/admin/students` | admin | List/search (`?search=`) or add student |
 | `PUT/DELETE /api/admin/students/{id}` | admin | Edit name/Student ID or delete student |
+| `GET /api/admin/students/{id}/grades` | admin | Every subject with one student's grades |
 | `PUT /api/admin/students/{id}/password` | admin | Set a student's password (creates the account if needed, revokes their sessions) |
 | `POST /api/admin/students/import/preview` | admin | Multipart `file` — preview student import |
 | `POST /api/admin/students/import/commit` | admin | Multipart `file` — commit student import |

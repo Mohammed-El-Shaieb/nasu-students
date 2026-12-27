@@ -15,6 +15,7 @@ from app.services.spreadsheets import (
     commit_students,
     preview_students,
 )
+from app.services.student_grades import grades_by_subject
 
 router = APIRouter(prefix="/api/admin/students", tags=["admin-students"])
 
@@ -133,6 +134,18 @@ def commit_students_import(
         return commit_students(db, filename, data)
     except SpreadsheetError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
+
+
+@router.get("/{student_pk}/grades")
+def student_grades(
+    student_pk: int,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[dict[str, object]]:
+    student = db.get(Student, student_pk)
+    if student is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+    return grades_by_subject(db, student.student_id)
 
 
 @router.put("/{student_pk}")

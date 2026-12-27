@@ -4,6 +4,7 @@ import ExportDataModal from "../../components/admin/ExportDataModal.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
 import LoadError from "../../components/LoadError.jsx";
 import StudentFormModal from "../../components/admin/StudentFormModal.jsx";
+import StudentGradesModal from "../../components/admin/StudentGradesModal.jsx";
 import StudentPasswordModal from "../../components/admin/StudentPasswordModal.jsx";
 import ImportStudentsModal from "../../components/admin/ImportStudentsModal.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
@@ -30,6 +31,7 @@ export default function AdminStudentsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [selected, setSelected] = useState(() => new Set()); // ids, kept while searching
   const [exportIds, setExportIds] = useState(null); // ids to export, empty for everyone
+  const [gradesTarget, setGradesTarget] = useState(null);
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -306,6 +308,14 @@ export default function AdminStudentsPage() {
                     <button
                       type="button"
                       className="text-action whitespace-nowrap"
+                      onClick={() => setGradesTarget(student)}
+                      aria-label={`View grades of ${student.full_name}`}
+                    >
+                      View grades
+                    </button>
+                    <button
+                      type="button"
+                      className="text-action whitespace-nowrap"
                       onClick={() => setPasswordTarget(student)}
                       aria-label={`Set password for ${student.full_name}`}
                     >
@@ -341,6 +351,10 @@ export default function AdminStudentsPage() {
           onClose={() => setFormState(null)}
           onSaved={reload}
         />
+      ) : null}
+
+      {gradesTarget ? (
+        <StudentGradesModal student={gradesTarget} onClose={() => setGradesTarget(null)} />
       ) : null}
 
       {passwordTarget ? (
