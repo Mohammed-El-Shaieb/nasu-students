@@ -26,6 +26,12 @@ PostgreSQL** on the backend.
 - One page with every subject and all of the student's own grades:
   - Published grade shown as `8 / 10` (formatted against the activity's maximum grade).
   - Missing grade shown as **Not published**.
+- **GPA calculator** (`/gpa`): students type the final mark or grade of each subject in the study plan
+  and see the GPA of each semester and their cumulative GPA. They can set a target GPA and see how
+  many of their remaining subjects need at least each grade to reach it.
+  - What they type stays in their browser. Nothing is sent to the server.
+  - The study plan is in `frontend/src/lib/studyPlan.js` and the grade scale in
+    `frontend/src/lib/gradeScale.js`. **Both are placeholders for now**, and the page says so.
 - Students can never see other students' data and receive `403` from any admin endpoint.
 
 ### Administrator
@@ -93,9 +99,9 @@ PostgreSQL** on the backend.
   zeros in Student IDs).
 
 ### Scope
-Intentionally **out of scope**: GPA, attendance, tuition, resources, announcements, chat,
-percentages, totals, and weighted averages. The student page shows only the activities and each
-activity's grade — no aggregates.
+Intentionally **out of scope**: attendance, tuition, resources, announcements and chat. The grades page
+shows only the activities and each activity's grade, with no aggregates. The GPA calculator works only
+from what the student types, not from the grades on this site.
 
 ---
 
@@ -258,6 +264,7 @@ In a second terminal:
 ```powershell
 cd classgrades\frontend
 npm install
+npm test             # GPA calculations
 npm run dev          # http://localhost:5173 — proxies /api to http://127.0.0.1:8000
 ```
 

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import EmptyState from "../../components/EmptyState.jsx";
+import LevelTabs from "../../components/LevelTabs.jsx";
 import LoadError from "../../components/LoadError.jsx";
 import SubjectGrades from "../../components/SubjectGrades.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -27,45 +28,8 @@ function StudentId({ value }) {
 }
 
 /** One tab for this year and one for each older level with grades. */
-function LevelTabs({ groups, selected, onSelect }) {
-  const refs = useRef([]);
-  const onKeyDown = (event) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const next = (selected + step + groups.length) % groups.length;
-    onSelect(next);
-    refs.current[next].focus();
-  };
-  return (
-    <div
-      role="tablist"
-      aria-label="Levels"
-      onKeyDown={onKeyDown}
-      className="-mb-px mt-3 flex gap-1.5 overflow-x-auto"
-    >
-      {groups.map((group, index) => (
-        <button
-          key={group.current ? "now" : group.level}
-          ref={(node) => {
-            refs.current[index] = node;
-          }}
-          type="button"
-          role="tab"
-          id={`level-tab-${index}`}
-          aria-selected={index === selected}
-          aria-controls="level-panel"
-          tabIndex={index === selected ? 0 : -1}
-          onClick={() => onSelect(index)}
-          className={`min-h-[54px] shrink-0 whitespace-nowrap rounded-t-xl px-7 font-medium max-sm:px-4 focus:outline-none focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-navy-900 ${
-            index === selected ? "bg-white text-navy-900" : "bg-brand-200/60 text-brand-600"
-          }`}
-        >
-          {group.current && group.level ? `${levelName(group.level)}, now` : levelName(group.level)}
-        </button>
-      ))}
-    </div>
-  );
+function tabLabel(group) {
+  return group.current && group.level ? `${levelName(group.level)}, now` : levelName(group.level);
 }
 
 export default function StudentDashboardPage() {
@@ -114,7 +78,9 @@ export default function StudentDashboardPage() {
             <StudentId value={user.student_id} />
             <p className="text-[17px] font-medium">{levelName(user.level)}</p>
           </div>
-          {hasTabs ? <LevelTabs groups={groups} selected={tab} onSelect={setTab} /> : null}
+          {hasTabs ? (
+            <LevelTabs labels={groups.map(tabLabel)} selected={tab} onSelect={setTab} />
+          ) : null}
         </div>
       </div>
       <main className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-10">

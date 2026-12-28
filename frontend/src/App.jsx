@@ -19,6 +19,7 @@ import AdminLayout from "./layouts/AdminLayout.jsx";
 import StudentLoginPage from "./pages/student/StudentLoginPage.jsx";
 import RegisterPage from "./pages/student/RegisterPage.jsx";
 import StudentDashboardPage from "./pages/student/StudentDashboardPage.jsx";
+import GpaPage from "./pages/student/GpaPage.jsx";
 import AdminStudentsPage from "./pages/admin/AdminStudentsPage.jsx";
 import AdminGradesPage from "./pages/admin/AdminGradesPage.jsx";
 import AdminUploadGradesPage from "./pages/admin/AdminUploadGradesPage.jsx";
@@ -92,6 +93,7 @@ export default function App() {
               <Route element={<RequireRole role="student" />}>
                 <Route element={<StudentLayout />}>
                   <Route path="/dashboard" element={<StudentDashboardPage />} />
+                  <Route path="/gpa" element={<GpaPage />} />
                   <Route path="/subjects/:subjectId" element={<Navigate to="/dashboard" replace />} />
                 </Route>
               </Route>
